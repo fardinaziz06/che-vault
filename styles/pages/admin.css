@@ -1,0 +1,652 @@
+/**
+ * styles/pages/admin.css
+ * ─────────────────────────────────────────────────────────────────
+ * Shared styles for every Admin Console page (Phase 3.5.1 — Vault
+ * Console Layout). One stylesheet for all admin pages because they
+ * all share the same chrome (layouts/AdminLayout.js): sidebar,
+ * topbar, content area. Page-specific content (stat cards, the
+ * placeholder panel) lives here too since it's still part of the
+ * shared admin "look", not a one-off page.
+ *
+ * Assumes tokens.css, reset.css and base.css are linked before this
+ * file — see styles/README.md for the recommended <head> order.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Shell layout ──────────────────────────────────────────────── */
+
+.admin-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.admin-sidebar {
+  --sidebar-w: 260px;
+  width: var(--sidebar-w);
+  flex: 0 0 var(--sidebar-w);
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 40;
+}
+
+.admin-sidebar-eyebrow {
+  padding: 28px 24px 8px;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.admin-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 12px 24px;
+}
+
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--text2);
+  font-size: 14.5px;
+  font-weight: 500;
+  border-left: 3px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-nav-link:hover {
+  background: var(--bg3);
+  color: var(--text);
+}
+
+.admin-nav-link.is-active {
+  background: rgba(93, 202, 165, 0.12);
+  border-left-color: var(--teal);
+  color: var(--text);
+}
+
+.admin-nav-icon {
+  font-size: 17px;
+  line-height: 1;
+  width: 20px;
+  text-align: center;
+  flex: none;
+}
+
+.admin-sidebar-overlay {
+  display: none;
+}
+
+/* ─── Main column ───────────────────────────────────────────────── */
+
+.admin-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-topbar {
+  height: 64px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.admin-sidebar-toggle {
+  display: none;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text);
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+  cursor: pointer;
+  flex: none;
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-family: var(--ff-display);
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.admin-brand-mark {
+  flex: none;
+  display: flex;
+}
+
+.admin-topbar-spacer {
+  flex: 1 1 auto;
+}
+
+.admin-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-user-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-role-badge {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  white-space: nowrap;
+}
+
+.admin-role-badge--admin {
+  color: var(--blue);
+  border-color: rgba(55, 138, 222, 0.35);
+  background: rgba(55, 138, 222, 0.1);
+}
+
+.admin-role-badge--super_admin {
+  color: var(--purple);
+  border-color: rgba(155, 140, 240, 0.35);
+  background: rgba(155, 140, 240, 0.1);
+}
+
+/* ─── Profile dropdown ──────────────────────────────────────────── */
+
+.admin-profile {
+  position: relative;
+}
+
+.admin-profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  padding: 4px 8px 4px 4px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.admin-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  color: var(--bg);
+  font-family: var(--ff-display);
+  font-weight: 600;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.admin-profile-chevron {
+  color: var(--text3);
+  transition: transform 0.15s ease;
+}
+
+.admin-profile.is-open .admin-profile-chevron {
+  transform: rotate(180deg);
+}
+
+.admin-profile-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-profile-menu[hidden] {
+  display: none;
+}
+
+.admin-profile-email {
+  font-size: 12.5px;
+  color: var(--text2);
+  word-break: break-all;
+  padding: 0 4px;
+}
+
+.admin-profile-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0 -12px;
+}
+
+.admin-logout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  background: rgba(226, 67, 74, 0.12);
+  border: 1px solid rgba(226, 67, 74, 0.35);
+  color: var(--red);
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.admin-logout-btn:hover {
+  background: rgba(226, 67, 74, 0.2);
+}
+
+/* ─── Content area ──────────────────────────────────────────────── */
+
+.admin-content {
+  flex: 1 1 auto;
+  padding: 32px;
+}
+
+.admin-page-header {
+  margin-bottom: 24px;
+}
+
+.admin-page-header h1 {
+  font-size: 24px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.admin-page-header p {
+  color: var(--text2);
+  font-size: 14px;
+}
+
+/* ─── Stat cards ────────────────────────────────────────────────── */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stat-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stat-card-icon {
+  font-size: 18px;
+  opacity: 0.85;
+}
+
+.stat-card-value {
+  font-family: var(--ff-display);
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stat-card-label {
+  font-size: 13px;
+  color: var(--text2);
+}
+
+.stat-card-note {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+/* ─── Academic Years panel (Phase 3.5.2A) ───────────────────────── */
+
+.academic-years-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.academic-years-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.academic-years-header h2 {
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.academic-add-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+.academic-add-btn:hover {
+  background: rgba(93, 202, 165, 0.2);
+}
+
+.academic-add-btn-icon {
+  font-family: var(--ff-mono);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.academic-years-table-wrap {
+  overflow-x: auto;
+}
+
+.academic-years-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 480px;
+}
+
+.academic-years-table th,
+.academic-years-table td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.academic-years-table th {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.academic-years-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.academic-years-table tbody tr:hover {
+  background: var(--bg3);
+}
+
+.academic-years-cell-year span {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.academic-years-cell-semesters {
+  color: var(--text2);
+  font-family: var(--ff-mono);
+}
+
+.academic-years-empty {
+  text-align: center;
+  color: var(--text3);
+  padding: 32px 14px;
+}
+
+.academic-status-badge {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.academic-status-badge--active {
+  color: var(--teal);
+  border-color: rgba(93, 202, 165, 0.35);
+  background: rgba(93, 202, 165, 0.12);
+}
+
+.academic-status-badge--inactive {
+  color: var(--text3);
+  border-color: var(--border2);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.academic-years-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.academic-action-btn {
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.academic-action-btn--edit {
+  color: var(--blue);
+}
+
+.academic-action-btn--edit:hover {
+  background: rgba(55, 138, 222, 0.12);
+  border-color: rgba(55, 138, 222, 0.35);
+}
+
+.academic-action-btn--delete {
+  color: var(--red);
+}
+
+.academic-action-btn--delete:hover {
+  background: rgba(226, 67, 74, 0.12);
+  border-color: rgba(226, 67, 74, 0.35);
+}
+
+/* ─── Placeholder ("Coming Soon") panel ─────────────────────────── */
+
+.placeholder-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  min-height: 360px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 48px 24px;
+  background: var(--surface);
+}
+
+.placeholder-panel-icon {
+  font-size: 36px;
+}
+
+.placeholder-panel h1 {
+  font-size: 22px;
+  color: var(--text);
+}
+
+.placeholder-panel-badge {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+  background: rgba(239, 159, 39, 0.12);
+  border: 1px solid rgba(239, 159, 39, 0.35);
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+.placeholder-panel p {
+  color: var(--text2);
+  font-size: 14px;
+  max-width: 420px;
+}
+
+/* ─── Loading / unauthorized states ─────────────────────────────── */
+
+.admin-gate-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Responsive: tablet & mobile ───────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .admin-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    box-shadow: 12px 0 32px rgba(0, 0, 0, 0.4);
+  }
+
+  .admin-shell.is-sidebar-open .admin-sidebar {
+    transform: translateX(0);
+  }
+
+  .admin-shell.is-sidebar-open .admin-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 35;
+  }
+
+  .admin-sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .admin-content {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-topbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+
+  .admin-user-name {
+    display: none;
+  }
+
+  .admin-content {
+    padding: 16px;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .placeholder-panel {
+    min-height: 280px;
+    padding: 32px 16px;
+  }
+
+  .academic-years-panel {
+    padding: 16px;
+  }
+
+  .academic-add-btn span:last-child {
+    display: none;
+  }
+
+  .academic-add-btn {
+    padding: 9px 11px;
+  }
+
+  .academic-years-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .academic-action-btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,43 @@
+/**
+ * styles/tokens.css
+ * ─────────────────────────────────────────────────────────────────
+ * Shared design tokens for ChE Vault.
+ *
+ * Mirrors the palette/type tokens already used inside the homepage
+ * (`index.html`'s own embedded `<style>`), so any page built in a
+ * future phase feels visually consistent without copy-pasting
+ * values by hand. The homepage keeps its own embedded copy and is
+ * NOT modified to import this file — this is the source of truth
+ * for every NEW page going forward only.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+:root {
+  /* Surfaces */
+  --bg:       #060A10;
+  --bg2:      #0C1118;
+  --bg3:      #111926;
+  --surface:  #101620;
+  --border:   rgba(255, 255, 255, 0.07);
+  --border2:  rgba(255, 255, 255, 0.12);
+
+  /* Text */
+  --text:     #E8F1FA;
+  --text2:    #8BA8C4;
+  --text3:    #4A6578;
+
+  /* Accents */
+  --teal:     #5DCAA5;
+  --blue:     #378ADE;
+  --amber:    #EF9F27;
+  --purple:   #9B8CF0;
+  --cyan:     #4ECDC4;
+  --pink:     #D4537E;
+  --red:      #E2434A;
+  --yellow:   #F0C419;
+
+  /* Type */
+  --ff-display: 'Space Grotesk', sans-serif;
+  --ff-body:    'Inter', sans-serif;
+  --ff-mono:    'Space Mono', monospace;
+}

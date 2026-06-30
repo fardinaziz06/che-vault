@@ -1,0 +1,14 @@
+{
+  "name": "che-vault",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ChE Vault - student academic resource platform for Chemical Engineering, RUET.",
+  "type": "module",
+  "scripts": {
+    "start": "npx serve . -l 5500",
+    "start:python": "python3 -m http.server 5500"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
