@@ -649,4 +649,41 @@
   .academic-action-btn {
     width: 100%;
   }
+
+  /* ── Semesters / Subjects panels (Phase 3.5.5 polish) ──────────
+     SemestersPanel.js/SubjectsPanel.js style themselves inline
+     (see those files' headers), so they never inherited the mobile
+     compacting above — only Academic Years had it. Same values,
+     added here so all three Academic Manager panels match at this
+     breakpoint. `!important` is only used where the inline style
+     actually sets that property (panel padding, the add-button's
+     padding, and the actions wrapper's flex layout); the label-hiding
+     and button-width rules need no override since nothing inline
+     sets those already. */
+  .semesters-panel,
+  .subjects-panel {
+    padding: 16px !important;
+  }
+
+  .semesters-add-btn span:last-child,
+  .subjects-add-btn span:last-child {
+    display: none;
+  }
+
+  .semesters-add-btn,
+  .subjects-add-btn {
+    padding: 9px 11px !important;
+  }
+
+  .semesters-actions,
+  .subjects-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+
+  .semesters-action-btn,
+  .subjects-action-btn {
+    width: 100%;
+  }
 }
