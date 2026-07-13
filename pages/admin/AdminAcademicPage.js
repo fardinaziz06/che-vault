@@ -112,6 +112,18 @@
  * Subjects session is gone if the user switches tabs away and back,
  * same as all other local state on this page. "Academic Years" and
  * "Semesters" are untouched.
+ *
+ * Stabilization Pass (Academic Years CRUD fix): the 'Academic Years'
+ * branch below now mirrors the 'Semesters' / 'Subjects' branches
+ * above it — "Add Academic Year" opens a real dialog instead of
+ * firing a no-op, and there's a new onAddYearSubmit logging hook for
+ * once a year has actually been added (locally, in memory) by
+ * components/dashboard/AcademicYearsPanel.js, which now owns real
+ * Create/Edit/Delete logic of its own — see that file's own header
+ * for the fix in full. getPlaceholderAcademicYears() below is
+ * unchanged — it still seeds the table's four *initial* rows every
+ * time this tab is (re)built, same as the other two sections'
+ * placeholder data. "Semesters" and "Subjects" are untouched.
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -267,10 +279,15 @@ function createAcademicTabPanel(sectionLabel) {
     });
   }
 
-  // 'Academic Years' — the default active tab.
+  // 'Academic Years' — the default active tab. Stabilization Pass:
+  // now mirrors the 'Semesters' / 'Subjects' branches above — "Add
+  // Academic Year" opens a real dialog (AcademicYearsPanel.js's own
+  // job) and onAddYearSubmit logs the row once it's actually been
+  // added locally, same as onAddSemesterSubmit / onAddSubjectSubmit.
   return createAcademicYearsPanel({
     years: getPlaceholderAcademicYears(),
-    onAddYear: () => logger.info('[AdminAcademicPage] "Add Academic Year" clicked — no-op placeholder.'),
+    onAddYear: () => logger.info('[AdminAcademicPage] "Add Academic Year" clicked — opening dialog (UI only).'),
+    onAddYearSubmit: (row) => logger.info('[AdminAcademicPage] "Add Academic Year" submitted — added locally (not saved to a database).', row.year),
     onEdit: (row) => logger.info('[AdminAcademicPage] "Edit" clicked — no-op placeholder.', row.year),
     onDelete: (row) => logger.info('[AdminAcademicPage] "Delete" clicked — no-op placeholder.', row.year),
   });

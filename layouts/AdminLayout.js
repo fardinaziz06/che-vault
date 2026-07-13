@@ -44,6 +44,38 @@ import { createTopbar } from '../components/dashboard/Topbar.js';
 
 const SIGNED_OUT_REDIRECT = '/';
 
+// ─────────────────────────────────────────────────────────────────
+// 🚧 TEMPORARY DEV-ONLY AUTH BYPASS — Phase 4.2 🚧
+// Authentication is not implemented in the UI yet (no login screen,
+// no session bootstrap calling auth.service.js#initAuth()), so the
+// real guard documented above — getCurrentUser() + canAccessRoute()
+// — always resolves to "no user" and redirects every /admin page
+// back to "/". That makes the Admin Console impossible to open or
+// build against locally, so it is switched off here, behind a single
+// flag, for local development only.
+//
+// TODO(auth): Remove this entire block (DEV_BYPASS_AUTH,
+// DEV_MOCK_ADMIN_USER) and the `if (DEV_BYPASS_AUTH)` branch inside
+// createAdminLayout() below once real authentication (login screen +
+// session bootstrap) is implemented. Do NOT ship this to production —
+// if this file is ever deployed before the real guard is restored,
+// set DEV_BYPASS_AUTH = false first.
+// ─────────────────────────────────────────────────────────────────
+const DEV_BYPASS_AUTH = true;
+
+/**
+ * Fake Supabase-shaped user, present only so downstream reads —
+ * getUserRole()/canAccessRoute() (app_metadata.role) and the
+ * uploadedBy lookup in AdminResourcesPage.js (user_metadata.full_name
+ * / email) — see a real-looking Super Admin instead of null.
+ */
+const DEV_MOCK_ADMIN_USER = Object.freeze({
+  id: 'dev-mock-super-admin',
+  email: 'dev@chevault.local',
+  app_metadata: Object.freeze({ role: 'super_admin' }),
+  user_metadata: Object.freeze({ full_name: 'Dev Super Admin (mock)' }),
+});
+
 /**
  * @param {{ route: object, activeRouteId: string }} options
  *   `route` is one of the entries from config/routes.config.js (e.g.
@@ -59,12 +91,25 @@ const SIGNED_OUT_REDIRECT = '/';
  *             redirected away — render nothing further.
  */
 export async function createAdminLayout({ route, activeRouteId } = {}) {
-  const user = await getCurrentUser();
+  // TODO(auth): delete this `if (DEV_BYPASS_AUTH)` branch — see the
+  // DEV-ONLY AUTH BYPASS notice above. The `else` is the original,
+  // untouched guard and is exactly what should remain once real auth
+  // lands.
+  let user;
+  if (DEV_BYPASS_AUTH) {
+    logger.warn(
+      '[AdminLayout] 🚧 DEV AUTH BYPASS ACTIVE — rendering with a mock super_admin user, no login required. ' +
+      'Set DEV_BYPASS_AUTH = false in layouts/AdminLayout.js once real authentication exists.'
+    );
+    user = DEV_MOCK_ADMIN_USER;
+  } else {
+    user = await getCurrentUser();
 
-  if (!canAccessRoute(user, route)) {
-    logger.warn('[AdminLayout] Access denied for /admin route — redirecting.', route?.id);
-    window.location.replace(SIGNED_OUT_REDIRECT);
-    return null;
+    if (!canAccessRoute(user, route)) {
+      logger.warn('[AdminLayout] Access denied for /admin route — redirecting.', route?.id);
+      window.location.replace(SIGNED_OUT_REDIRECT);
+      return null;
+    }
   }
 
   const cleanups = [];
