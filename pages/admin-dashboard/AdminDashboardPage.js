@@ -1,7 +1,15 @@
 /**
  * pages/admin-dashboard/AdminDashboardPage.js
  * ─────────────────────────────────────────────────────────────────
- * Controller for the Admin Dashboard home page (`/admin`).
+ * Controller for the Admin Dashboard home page (`/admin`) — nav-facing
+ * name renamed to "Management Center" in Milestone 2.1 (Unified
+ * Navigation & Application Architecture); see config/routes.config.js
+ * for the canonical title this mirrors. Unchanged: the route id
+ * ('admin-dashboard'), the URL ('/admin'), and everything this page
+ * renders — the on-page heading below was already just "Dashboard"
+ * (see mount()), matching components/dashboard/Sidebar.js's own
+ * "Dashboard" landing item within the console, so no functional or
+ * visual change was needed there.
  *
  * Implemented in Phase 3.5.1 (Vault Console Layout). This phase
  * builds layout only — the route guard, sidebar, topbar, and a grid
@@ -40,7 +48,7 @@ const PLACEHOLDER_STATS = Object.freeze([
 
 export class AdminDashboardPage extends BasePage {
   constructor() {
-    super({ title: 'Admin Dashboard' });
+    super({ title: 'Management Center' });
     this._layout = null;
   }
 

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About · ChE Vault</title>
+<meta name="description" content="ChE Vault is a student-built academic resource platform for the Department of Chemical Engineering, RUET.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@300;400;500&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/reset.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/pages/about.css">
+</head>
+<body>
+
+<!-- Milestone 2.2, Part 1: the homepage's top-nav "About" link used to
+     scroll to the #stats section by mistake. This is the real page it
+     should have pointed to all along — see config/routes.config.js
+     (ABOUT) and README.md's Milestone 2.2 section. About has no shared
+     nav of its own (same situation Search was already in), so it gets
+     the same real, static "back" link base.css already defines for
+     that case — just pointed at Home instead of Vault, since that's
+     this page's natural point of origin. -->
+<a href="/" class="back-to-vault">
+  <span aria-hidden="true">←</span> Home
+</a>
+
+<main class="about-page">
+
+  <header class="about-hero">
+    <p class="about-eyebrow">RUET · Chemical Engineering</p>
+    <h1>One vault.<br><em>Every semester.</em></h1>
+    <p class="about-lede">
+      ChE Vault gathers the lecture notes, textbooks, past papers, and lab
+      material for the Department of Chemical Engineering at RUET into one
+      place — replacing the usual scatter of group chats, shared drives, and
+      photocopies with something every student can actually search.
+    </p>
+  </header>
+
+  <section class="about-structure" aria-labelledby="about-structure-label">
+    <p class="about-section-label" id="about-structure-label">How it's organised</p>
+    <div class="about-flow" role="list">
+      <span class="about-flow-step" role="listitem">Academic Year</span>
+      <span class="about-flow-arrow" aria-hidden="true">→</span>
+      <span class="about-flow-step" role="listitem">Semester</span>
+      <span class="about-flow-arrow" aria-hidden="true">→</span>
+      <span class="about-flow-step" role="listitem">Subject</span>
+      <span class="about-flow-arrow" aria-hidden="true">→</span>
+      <span class="about-flow-step" role="listitem">Category</span>
+    </div>
+    <p class="about-structure-note">
+      Four years, eight semesters, each with its own subjects and resources —
+      so a lab report or last year's question paper is a couple of clicks
+      away, not a search through a dozen chat threads.
+    </p>
+  </section>
+
+  <section class="about-categories" aria-labelledby="about-categories-label">
+    <p class="about-section-label" id="about-categories-label">What you'll find</p>
+    <div class="about-category-grid" id="about-category-grid" aria-live="polite"></div>
+  </section>
+
+  <section class="about-cta">
+    <p class="about-cta-note">Built for ChE students, by ChE students.</p>
+    <a href="/pages/vault" class="about-cta-button">
+      Enter ChE Vault
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+        <path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+  </section>
+
+</main>
+
+<script type="module">
+  // Renders the category grid from the app's one real category
+  // vocabulary instead of hand-duplicating the 7 labels/icons/
+  // descriptions here — see models/resource.model.js, the same source
+  // pages/vault/VaultPage.js's toolbar and pages/admin/AdminResourcesPage.js
+  // both already read from. If a category is ever added or re-worded
+  // there, this page picks it up automatically instead of drifting.
+  import { RESOURCE_CATEGORY_LIST, RESOURCE_CATEGORY_META } from '/models/resource.model.js';
+
+  const grid = document.getElementById('about-category-grid');
+  grid.innerHTML = RESOURCE_CATEGORY_LIST.map((label) => {
+    const meta = RESOURCE_CATEGORY_META[label];
+    return `
+      <div class="about-category-card" style="--card-accent:var(--${meta.accent})">
+        <span class="about-category-icon" aria-hidden="true">${meta.icon}</span>
+        <span class="about-category-title">${label}</span>
+        <span class="about-category-desc">${meta.description}</span>
+      </div>
+    `;
+  }).join('');
+</script>
+</body>
+</html>

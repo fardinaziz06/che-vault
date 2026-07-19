@@ -112,7 +112,7 @@ body:has(button:hover) #cursor-ring{width:52px;height:52px;border-color:rgba(93,
   border-radius:6px;
   display:flex;align-items:center;justify-content:center;
 }
-.nav-links{display:flex;align-items:center;gap:32px}
+.nav-links{display:flex;align-items:center;gap:40px} /* Milestone 2.2, Part 5: was 32px — "feels visually compressed" */
 .nav-links a{
   font-family:var(--ff-body);
   font-size:13px;font-weight:400;
@@ -921,6 +921,8 @@ section{padding:100px 48px}
   overflow:hidden;
   transition:border-color .3s,background .3s;
   display:flex;flex-direction:column;gap:12px;
+  color:inherit;
+  text-decoration:none;
 }
 .sem-card:first-child{border-radius:14px 0 0 0}
 .sem-card:nth-child(4){border-radius:0 14px 0 0}
@@ -1766,6 +1768,61 @@ html{
   .logo-row{animation:none!important}
   .btn-primary .cta-sweep{display:none!important}
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   MILESTONE 2.1 — UNIFIED NAVIGATION
+   "Enter ChE Vault" entry point (nav + hero) and the page-leave
+   transition it triggers. Purely additive — nothing above this
+   block is modified, and every rule below targets a class that
+   didn't previously exist on this page.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Groups the new nav CTA with the existing "Sign in" button so
+   #nav's justify-content:space-between still sees exactly the three
+   slots it always has (logo / nav-links / this group), instead of
+   spreading four items apart. */
+.nav-actions{
+  display:flex;align-items:center;gap:12px;
+}
+
+/* A filled variant of .nav-cta (same pill shape, sizing, cursor and
+   transition rules — including the touch/reduced-motion overrides
+   already scoped to .nav-cta elsewhere in this file — inherited by
+   using both classes together). Only the colour treatment differs. */
+.nav-cta-primary{
+  background:var(--teal);
+  border-color:var(--teal);
+  color:#060A10;
+  font-weight:500;
+}
+.nav-cta-primary:hover{
+  background:#6ED6B2;
+  border-color:#6ED6B2;
+  color:#060A10;
+}
+
+/* Hero placement: its own row so neither existing .hero-actions button
+   changes. Same fadeUp choreography as its neighbours, timed to land
+   between .hero-sub (2.0s) and .hero-actions (2.2s). */
+.hero-enter-vault{
+  opacity:0;
+  margin-bottom:20px;
+  animation:fadeUp .9s cubic-bezier(.16,1,.3,1) 2.1s forwards;
+}
+
+/* Smooth exit before handing off to the Vault — toggled by the
+   .js-enter-vault click handler below. Reduced-motion users skip
+   straight to navigation (see the script), so this rule never runs
+   for them, but the @media guard is kept as a defensive second layer. */
+body.is-entering-vault{
+  animation:vaultFadeOut .45s ease forwards;
+}
+@keyframes vaultFadeOut{
+  to{opacity:0;transform:scale(.99)}
+}
+@media(prefers-reduced-motion:reduce){
+  body.is-entering-vault{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -1781,7 +1838,7 @@ html{
   NAVIGATION
 ──────────────────────────────────────-->
 <nav id="nav" aria-label="Main navigation">
-  <a href="#" class="nav-logo" aria-label="ChE Vault home">
+  <a href="/" class="nav-logo" aria-label="ChE Vault home">
     <div class="nav-logo-mark" aria-hidden="true">
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
         <circle cx="7" cy="7" r="2.5" fill="#5DCAA5"/>
@@ -1799,11 +1856,15 @@ html{
   </a>
   <nav class="nav-links" aria-label="Site links">
     <a href="#semesters">Semesters</a>
-    <a href="#books">Library</a>
-    <a href="#uploads">Uploads</a>
-    <a href="#stats">About</a>
+    <a href="/pages/vault" class="js-enter-vault">Library</a>
+    <a href="/pages/vault?sort=newest" class="js-enter-vault">Uploads</a>
+    <a href="/pages/about" class="js-enter-vault">About</a>
   </nav>
-  <button class="nav-cta" aria-label="Sign in to ChE Vault">Sign in</button>
+  <!-- Milestone 2.1 — Unified Navigation: primary entry point into the app -->
+  <div class="nav-actions">
+    <a href="/pages/vault" class="nav-cta nav-cta-primary js-enter-vault" aria-label="Enter ChE Vault">Enter ChE Vault</a>
+    <button class="nav-cta" aria-label="Sign in to ChE Vault">Sign in</button>
+  </div>
 </nav>
 
 <!--──────────────────────────────────────
@@ -1966,6 +2027,17 @@ html{
     <p class="hero-sub">
       All lecture notes, textbooks, past papers, and study materials for RUET Chemical Engineering — organised, searchable, and always available.
     </p>
+    <!-- Milestone 2.1 — Unified Navigation: primary entry point into the app.
+         Kept separate from .hero-actions below (untouched) rather than
+         inserted into it, so neither existing button's markup changes. -->
+    <div class="hero-enter-vault">
+      <a href="/pages/vault" class="btn-primary js-enter-vault" aria-label="Enter ChE Vault">
+        Enter ChE Vault
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+    </div>
     <div class="hero-actions">
       <a href="#semesters" class="btn-primary">
         Explore semesters
@@ -1973,7 +2045,7 @@ html{
           <path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </a>
-      <a href="#quick-resources" class="btn-ghost">
+      <a href="/pages/vault" class="btn-ghost js-enter-vault">
         Browse resources
       </a>
     </div>
@@ -2043,7 +2115,7 @@ html{
         <div class="section-label reveal">Library</div>
         <h2 class="section-title reveal reveal-delay-1">Essential texts,<br><em>curated.</em></h2>
       </div>
-      <a href="#" class="btn-ghost reveal reveal-delay-2" style="margin-bottom:8px">View full library</a>
+      <a href="/pages/vault" class="btn-ghost js-enter-vault reveal reveal-delay-2" style="margin-bottom:8px">View full library</a>
     </div>
     <div class="books-grid reveal reveal-delay-2" id="books-grid"></div>
   </div>
@@ -2061,7 +2133,7 @@ html{
         <div class="section-label reveal">Recent</div>
         <h2 class="section-title reveal reveal-delay-1">Latest uploads</h2>
       </div>
-      <a href="#" class="btn-ghost reveal reveal-delay-2" style="margin-bottom:8px">View all</a>
+      <a href="/pages/vault?sort=newest" class="btn-ghost js-enter-vault reveal reveal-delay-2" style="margin-bottom:8px">View all</a>
     </div>
     <div class="upload-list reveal reveal-delay-2" id="upload-list"></div>
   </div>
@@ -2091,23 +2163,29 @@ html{
     <div>
       <div class="footer-col-title">Semesters</div>
       <ul class="footer-links">
-        <li><a href="#">Year One</a></li>
-        <li><a href="#">Year Two</a></li>
-        <li><a href="#">Year Three</a></li>
-        <li><a href="#">Year Four</a></li>
+        <li><a href="/pages/vault?year=1">Year One</a></li>
+        <li><a href="/pages/vault?year=2">Year Two</a></li>
+        <li><a href="/pages/vault?year=3">Year Three</a></li>
+        <li><a href="/pages/vault?year=4">Year Four</a></li>
       </ul>
     </div>
     <div>
       <div class="footer-col-title">Resources</div>
       <ul class="footer-links">
-        <li><a href="#">Lecture Notes</a></li>
-        <li><a href="#">Past Papers</a></li>
-        <li><a href="#">Textbooks</a></li>
-        <li><a href="#">Lab Manuals</a></li>
+        <li><a href="/pages/vault?category=Class%20Notes">Lecture Notes</a></li>
+        <li><a href="/pages/vault?category=Semester%20Questions">Past Papers</a></li>
+        <li><a href="/pages/vault?category=Books">Textbooks</a></li>
+        <li><a href="/pages/vault?category=Lab%20Reports">Lab Manuals</a></li>
       </ul>
     </div>
     <div>
       <div class="footer-col-title">Department</div>
+      <!-- Milestone 2.1 Navigation Audit: Faculty/Research/Events/Contact
+           left as-is. There's no Faculty, Research, Events, or Contact
+           page anywhere in this project (see config/routes.config.js —
+           9 routes total, none of them this) and adding one is outside
+           a navigation-only bug sweep. Flagged in the milestone summary
+           rather than pointed at a placeholder destination. -->
       <ul class="footer-links">
         <li><a href="#">Faculty</a></li>
         <li><a href="#">Research</a></li>
@@ -3925,19 +4003,39 @@ const isTouchDevice = () => window.matchMedia('(pointer:coarse)').matches;
    SEMESTER GRID
 ════════════════════════════════════════ */
 (function(){
+  // Final Stabilization sprint, Part 10 ("do not pretend resources
+  // exist"): count/pct below used to be placeholder numbers (24-36
+  // resources per semester, 220 total) with no connection to the real
+  // data — services/resourceLibrary.service.js's actual mock dataset
+  // has 29 resources total, most semesters in the single digits. That
+  // mismatch wasn't unique to 7th/8th (this sprint's specific prompt)
+  // — all eight were equally fictional — so all eight are corrected
+  // here, verified by counting semesterId occurrences in that file
+  // directly (`grep -c` on each label) rather than re-guessed. This
+  // page has no build step and doesn't import services/*.js as ES
+  // modules anywhere (a page-wide change that isn't, itself, what this
+  // sprint's spec calls for), so these are plain literals, the same
+  // way the STATS section below is now fixed to be too — kept honest
+  // by being verified, not by being wired live. If
+  // resourceLibrary.service.js's mock dataset changes, these need a
+  // matching manual update, same as that section does.
+  // pct is count's share of the richest semester's count (3rd/5th, 7
+  // each) — a relative "how much is here so far" indicator, not a
+  // percentage of some fixed target (no such target exists anywhere
+  // in this project to compare against honestly).
   const sems = [
-    {num:'01', label:'1st Semester', courses:'ChE 101 · Math 101 · Phy 101 · Chem 101', count:'24 resources', pct:78, col:'#5DCAA5', glow:'rgba(93,202,165,0.08)'},
-    {num:'02', label:'2nd Semester', courses:'ChE 102 · Thermo I · Math 102 · EEE 101', count:'31 resources', pct:85, col:'#378ADE', glow:'rgba(55,138,222,0.08)'},
-    {num:'03', label:'3rd Semester', courses:'ChE 201 · Fluid Mech · Thermo II · Organic', count:'28 resources', pct:72, col:'#EF9F27', glow:'rgba(239,159,39,0.08)'},
-    {num:'04', label:'4th Semester', courses:'ChE 202 · Heat Transfer · Reaction I · Stats', count:'36 resources', pct:90, col:'#9B8CF0', glow:'rgba(155,140,240,0.08)'},
-    {num:'05', label:'5th Semester', courses:'ChE 301 · Mass Transfer · Process Control · Lab', count:'22 resources', pct:65, col:'#4ECDC4', glow:'rgba(78,205,196,0.08)'},
-    {num:'06', label:'6th Semester', courses:'ChE 302 · Reaction II · Sep. Proc · Safety', count:'19 resources', pct:55, col:'#D4537E', glow:'rgba(212,83,126,0.08)'},
-    {num:'07', label:'7th Semester', courses:'ChE 401 · Process Design · Polymer · Biotech', count:'27 resources', pct:68, col:'#E2434A', glow:'rgba(226,67,74,0.08)'},
-    {num:'08', label:'8th Semester', courses:'ChE 402 · Plant Design · Project · Electives', count:'33 resources', pct:82, col:'#F0C419', glow:'rgba(240,196,25,0.08)'},
+    {num:'01', label:'1st Semester', courses:'ChE 101 · Math 101 · Phy 101 · Chem 101', count:'1 resource', pct:14, col:'#5DCAA5', glow:'rgba(93,202,165,0.08)'},
+    {num:'02', label:'2nd Semester', courses:'ChE 102 · Thermo I · Math 102 · EEE 101', count:'1 resource', pct:14, col:'#378ADE', glow:'rgba(55,138,222,0.08)'},
+    {num:'03', label:'3rd Semester', courses:'ChE 201 · Fluid Mech · Thermo II · Organic', count:'7 resources', pct:100, col:'#EF9F27', glow:'rgba(239,159,39,0.08)'},
+    {num:'04', label:'4th Semester', courses:'ChE 202 · Heat Transfer · Reaction I · Stats', count:'5 resources', pct:71, col:'#9B8CF0', glow:'rgba(155,140,240,0.08)'},
+    {num:'05', label:'5th Semester', courses:'ChE 301 · Mass Transfer · Process Control · Lab', count:'7 resources', pct:100, col:'#4ECDC4', glow:'rgba(78,205,196,0.08)'},
+    {num:'06', label:'6th Semester', courses:'ChE 302 · Reaction II · Sep. Proc · Safety', count:'4 resources', pct:57, col:'#D4537E', glow:'rgba(212,83,126,0.08)'},
+    {num:'07', label:'7th Semester', courses:'ChE 401 · Process Design · Polymer · Biotech', count:'2 resources', pct:29, col:'#E2434A', glow:'rgba(226,67,74,0.08)'},
+    {num:'08', label:'8th Semester', courses:'ChE 402 · Plant Design · Project · Electives', count:'2 resources', pct:29, col:'#F0C419', glow:'rgba(240,196,25,0.08)'},
   ];
   const grid = document.getElementById('sem-grid');
   grid.innerHTML = sems.map((s,i) => `
-    <div class="sem-card" style="--card-color:${s.col};--card-glow:${s.glow};--fill:${s.pct}%">
+    <a class="sem-card js-enter-vault" href="/pages/vault?semester=${i + 1}" aria-label="Browse resources for ${s.label}" style="--card-color:${s.col};--card-glow:${s.glow};--fill:${s.pct}%">
       <div class="sem-num">${s.num}</div>
       <div class="sem-title">${s.label}</div>
       <div class="sem-count">${s.count}</div>
@@ -3947,7 +4045,7 @@ const isTouchDevice = () => window.matchMedia('(pointer:coarse)').matches;
           <path d="M2 8h12M8 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
-    </div>
+    </a>
   `).join('');
 })();
 
@@ -3955,31 +4053,35 @@ const isTouchDevice = () => window.matchMedia('(pointer:coarse)').matches;
    QUICK RESOURCES
 ════════════════════════════════════════ */
 (function(){
+  // The 7 real resource categories (models/resource.model.js
+  // RESOURCE_CATEGORY_LIST) — these are what Vault's category filter
+  // actually understands, so they're the only labels that can honestly
+  // promise "apply the corresponding filter" per the Milestone 2.1 spec.
+  // Milestone 2.2, Part 2: Search added as an 8th pill — the spec lists
+  // it alongside these in its "Resource Navigation" examples, but it
+  // isn't a category (there's no Vault filter for it), so it carries an
+  // explicit `href` straight to the Search page instead of going
+  // through the `?category=` pattern the other 7 share.
   const pills = [
-    {label:'Lecture Notes', col:'#5DCAA5'},
-    {label:'Past Papers',   col:'#378ADE'},
-    {label:'Lab Manuals',   col:'#EF9F27'},
-    {label:'Textbooks',     col:'#9B8CF0'},
-    {label:'Assignments',   col:'#4ECDC4'},
-    {label:'Tutorials',     col:'#D4537E'},
-    {label:'Formula Sheets',col:'#E2434A'},
-    {label:'Syllabi',       col:'#F0C419'},
-    {label:'Projects',      col:'#5DCAA5'},
-    {label:'Presentations', col:'#378ADE'},
-    {label:'Research Papers',col:'#9B8CF0'},
-    {label:'Exam Notes',    col:'#EF9F27'},
-    {label:'Solved Problems',col:'#4ECDC4'},
-    {label:'Reference Sheets',col:'#F0C419'},
-    {label:'Experiment Data',col:'#D4537E'},
-    {label:'Revision Guides',col:'#E2434A'},
+    {label:'Books',              col:'#378ADE'},
+    {label:'Class Notes',        col:'#5DCAA5'},
+    {label:'Provided Copies',    col:'#4ECDC4'},
+    {label:'CT Questions',       col:'#9B8CF0'},
+    {label:'Semester Questions', col:'#D4537E'},
+    {label:'Lab Reports',        col:'#EF9F27'},
+    {label:'Archive',            col:'#F0C419'},
+    {label:'Search',             col:'#E2434A', href:'/pages/search'},
   ];
   const row = document.getElementById('resource-row');
-  row.innerHTML = pills.map(p => `
-    <a href="#" class="resource-pill">
+  row.innerHTML = pills.map(p => {
+    const href = p.href || `/pages/vault?category=${encodeURIComponent(p.label)}`;
+    return `
+    <a href="${href}" class="resource-pill js-enter-vault">
       <span class="pill-dot" style="background:${p.col}"></span>
       ${p.label}
     </a>
-  `).join('');
+  `;
+  }).join('');
 
   const formulas = [
     'PV = nRT','Re = ρvD/μ','Nu = 0.023 Re⁰·⁸ Pr⁰·⁴',
@@ -4026,16 +4128,16 @@ const isTouchDevice = () => window.matchMedia('(pointer:coarse)').matches;
 ════════════════════════════════════════ */
 (function(){
   const uploads = [
-    {icon:'📄', bg:'rgba(55,138,222,0.1)',  col:'#378ADE', name:'Fluid Mechanics — Module 3 Notes', course:'CHE 201 · 3rd Semester', tag:'NOTES', tagBg:'rgba(55,138,222,0.12)', time:'2h ago'},
-    {icon:'📝', bg:'rgba(239,159,39,0.1)',  col:'#EF9F27', name:'Heat Transfer Past Paper 2023',    course:'CHE 202 · 4th Semester', tag:'PAPER', tagBg:'rgba(239,159,39,0.12)', time:'5h ago'},
-    {icon:'🔬', bg:'rgba(93,202,165,0.1)',  col:'#5DCAA5', name:'Reaction Engineering Lab Manual',  course:'CHE 301 · 5th Semester', tag:'LAB',   tagBg:'rgba(93,202,165,0.12)', time:'1d ago'},
-    {icon:'📊', bg:'rgba(155,140,240,0.1)', col:'#9B8CF0', name:'Thermodynamics Formula Sheet',     course:'CHE 102 · 2nd Semester', tag:'SHEET', tagBg:'rgba(155,140,240,0.12)',time:'2d ago'},
-    {icon:'📚', bg:'rgba(212,83,126,0.1)',  col:'#D4537E', name:'Transport Phenomena — Chapter 4',  course:'CHE 401 · 7th Semester', tag:'NOTES', tagBg:'rgba(212,83,126,0.12)', time:'3d ago'},
-    {icon:'✏️', bg:'rgba(240,196,25,0.1)',  col:'#F0C419', name:'Process Control Midterm Solutions',course:'CHE 302 · 6th Semester', tag:'SOLVED',tagBg:'rgba(240,196,25,0.12)', time:'4d ago'},
+    {icon:'📄', bg:'rgba(55,138,222,0.1)',  col:'#378ADE', name:'Fluid Mechanics — Module 3 Notes', course:'CHE 201 · 3rd Semester', tag:'NOTES', tagBg:'rgba(55,138,222,0.12)', time:'2h ago', sem:3},
+    {icon:'📝', bg:'rgba(239,159,39,0.1)',  col:'#EF9F27', name:'Heat Transfer Past Paper 2023',    course:'CHE 202 · 4th Semester', tag:'PAPER', tagBg:'rgba(239,159,39,0.12)', time:'5h ago', sem:4},
+    {icon:'🔬', bg:'rgba(93,202,165,0.1)',  col:'#5DCAA5', name:'Reaction Engineering Lab Manual',  course:'CHE 301 · 5th Semester', tag:'LAB',   tagBg:'rgba(93,202,165,0.12)', time:'1d ago', sem:5},
+    {icon:'📊', bg:'rgba(155,140,240,0.1)', col:'#9B8CF0', name:'Thermodynamics Formula Sheet',     course:'CHE 102 · 2nd Semester', tag:'SHEET', tagBg:'rgba(155,140,240,0.12)',time:'2d ago', sem:2},
+    {icon:'📚', bg:'rgba(212,83,126,0.1)',  col:'#D4537E', name:'Transport Phenomena — Chapter 4',  course:'CHE 401 · 7th Semester', tag:'NOTES', tagBg:'rgba(212,83,126,0.12)', time:'3d ago', sem:7},
+    {icon:'✏️', bg:'rgba(240,196,25,0.1)',  col:'#F0C419', name:'Process Control Midterm Solutions',course:'CHE 302 · 6th Semester', tag:'SOLVED',tagBg:'rgba(240,196,25,0.12)', time:'4d ago', sem:6},
   ];
   const list = document.getElementById('upload-list');
   list.innerHTML = uploads.map(u => `
-    <a href="#" class="upload-item">
+    <a href="/pages/vault?semester=${u.sem}" class="upload-item js-enter-vault">
       <div class="upload-icon" style="background:${u.bg}">
         <span role="img" aria-label="${u.tag}">${u.icon}</span>
       </div>
@@ -4053,10 +4155,31 @@ const isTouchDevice = () => window.matchMedia('(pointer:coarse)').matches;
    STATS — counter animation
 ════════════════════════════════════════ */
 (function(){
+  // Final Stabilization sprint, Part 10 — same issue as the semester
+  // grid above and the same fix philosophy: 'Study materials' and
+  // 'Courses indexed' both assert Vault content inventory directly
+  // (resources, subjects), so — like the semester grid — they're
+  // corrected here against services/resourceLibrary.service.js's real
+  // mock dataset (29 resources total, 15 distinct subjects; verified
+  // by counting, not re-guessed). 'Semesters covered' (8) was already
+  // accurate — RUET ChE's programme genuinely has 8, confirmed against
+  // config/academic.config.js — and is unchanged.
+  //
+  // 'Students served', 'Satisfaction rate', and 'Contributors' are
+  // deliberately NOT changed here: unlike the four above, none of them
+  // assert anything about Vault *content* — they're claims about users,
+  // feedback, and people, and this project has no auth, feedback, or
+  // contributor system yet for any number to be verified against
+  // either way (Phase 3/Authentication, referenced in this sprint's
+  // own brief, hasn't started). Swapping one unverifiable number for
+  // another wouldn't fix that, and deciding what — if anything — this
+  // page should claim about its user base is a product/content call
+  // this sprint's bug-fixing/routing/QA scope doesn't extend to; see
+  // the final report's Known Limitations for this exact reasoning.
   const stats = [
-    {num:2400, suffix:'+', label:'Study materials',   col:'#5DCAA5'},
+    {num:29,   suffix:'',  label:'Study materials',   col:'#5DCAA5'},
     {num:8,    suffix:'',  label:'Semesters covered', col:'#378ADE'},
-    {num:64,   suffix:'',  label:'Courses indexed',   col:'#EF9F27'},
+    {num:15,   suffix:'',  label:'Courses indexed',   col:'#EF9F27'},
     {num:1200, suffix:'+', label:'Students served',   col:'#9B8CF0'},
     {num:94,   suffix:'%', label:'Satisfaction rate', col:'#4ECDC4'},
     {num:32,   suffix:'',  label:'Contributors',      col:'#D4537E'},
@@ -4375,6 +4498,58 @@ if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
   style.textContent = '*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }';
   document.head.appendChild(style);
 }
+
+/* ════════════════════════════════════════
+   MILESTONE 2.1 — ENTER CHE VAULT
+   Smooth fade-out before handing off to the
+   Vault, for both entry points (nav + hero).
+   Self-contained: doesn't read from or
+   modify anything else in this file, and
+   the plain href already works if this
+   never runs (JS disabled/fails to load).
+════════════════════════════════════════ */
+(function(){
+  'use strict';
+  const links = document.querySelectorAll('.js-enter-vault');
+  if(!links.length) return;
+
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+  links.forEach(link => {
+    link.addEventListener('click', function(e){
+      const href = link.getAttribute('href');
+      if(!href || document.body.classList.contains('is-entering-vault')) return;
+
+      e.preventDefault();
+      document.body.classList.add('is-entering-vault');
+
+      const navigate = () => { window.location.href = href; };
+
+      if(prefersReducedMotion){
+        navigate();
+      } else {
+        setTimeout(navigate, 400);
+      }
+    });
+  });
+
+  // Final Stabilization sprint, Part 1 — bug fix: a real Back
+  // navigation to this exact page (e.g. Vault -> Back, or any
+  // .js-enter-vault destination -> Back) can be served from the
+  // browser's back-forward cache (bfcache) instead of a fresh load.
+  // A bfcache restore reproduces the precise DOM/CSS state this page
+  // was in at the moment it was left — including body.is-entering-vault
+  // mid-fade, whose vaultFadeOut keyframes end at opacity:0 and are
+  // held there by `forwards`. Nothing previously ever removed that
+  // class (there was no reason to — this page wasn't expected to come
+  // back), so restoring it from bfcache rendered a genuinely blank,
+  // fully transparent page. `pageshow` fires on both a fresh load and
+  // a bfcache restore; removing the class is a harmless no-op in the
+  // fresh-load case, where it was never added.
+  window.addEventListener('pageshow', () => {
+    document.body.classList.remove('is-entering-vault');
+  });
+})();
 </script>
 
 </body>

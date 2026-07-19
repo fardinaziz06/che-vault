@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search · ChE Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@300;400;500&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/reset.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/pages/vault.css">
+</head>
+<body>
+<!-- Milestone 2.1 — Unified Navigation: Search had no way back to the
+     Vault before this (no header/nav of its own — SearchPage.js's
+     mount() is still a stub). This is a plain static link in the
+     shell itself, not inside SearchPage.js, so it doesn't touch the
+     Search implementation at all.
+
+     Milestone 2.3 — now also carries data-router-link: VAULT and
+     SEARCH share rootId 'library-app' (config/routes.config.js), so
+     this can be a smooth client-side swap like every other in-shell
+     link instead of a full reload. The plain href is untouched, so a
+     hard refresh, JS failure, or right-click "open in new tab" all
+     still work exactly as before — see services/router.service.js. -->
+<a href="/pages/vault" class="back-to-vault" data-router-link>
+  <span aria-hidden="true">←</span> Back to Vault
+</a>
+<div id="library-app">
+  <p>Loading search…</p>
+</div>
+<script type="module">
+  import { SearchPage } from '/pages/search/SearchPage.js';
+  import { router } from '/services/router.service.js';
+
+  const root = document.getElementById('library-app');
+  const page = new SearchPage();
+  page.mount(root);
+
+  // Milestone 2.3 — see pages/vault/index.html's matching bootstrap
+  // script for the full picture; this is the same pattern, applied to
+  // Search's side of the shared 'library-app' shell.
+  router.setActivePage(page, root);
+  router.init();
+
+  window.addEventListener('beforeunload', () => page.unmount(root));
+</script>
+</body>
+</html>

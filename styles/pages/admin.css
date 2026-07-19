@@ -45,6 +45,30 @@
   color: var(--text3);
 }
 
+/* ─── Back to Vault (Milestone 2.1 — Unified Navigation) ───────────
+   Sits between the eyebrow and .admin-nav. Deliberately not styled
+   like .admin-nav-link (no left accent bar, no is-active state) since
+   it isn't a console section — see Sidebar.js's own header comment. */
+.admin-sidebar-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 12px 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  color: var(--text2);
+  font-size: 13.5px;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-sidebar-back:hover,
+.admin-sidebar-back:focus-visible {
+  background: var(--bg3);
+  color: var(--text);
+  border-color: var(--teal);
+}
+
 .admin-nav {
   display: flex;
   flex-direction: column;

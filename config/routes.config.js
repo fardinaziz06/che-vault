@@ -28,6 +28,63 @@
  *   status      – 'implemented' | 'planned'
  *                   'implemented' → page exists and is live
  *                   'planned'     → route is reserved; no UI yet
+ *   rootId      – (Milestone 2.2) id of the DOM element this route's
+ *                 controller mounts into (e.g. 'admin-app'). Read by
+ *                 services/router.service.js to decide whether a
+ *                 navigation can be handled client-side (the target
+ *                 root already exists in the current document) or
+ *                 needs a real full-page navigation (it doesn't).
+ *                 Omit for routes with `module: null` (fully static
+ *                 pages have no mount point to swap). Two or more
+ *                 routes sharing the same rootId means they're
+ *                 client-side-navigable between each other — see
+ *                 this file's Milestone 2.3 note below for VAULT/SEARCH.
+ *   historyPath – (Milestone 2.3) the URL services/router.service.js
+ *                 writes into the address bar (via history.pushState)
+ *                 when this route is entered client-side. Defaults to
+ *                 `path` when omitted — correct for every route where
+ *                 `path` is *also* a real, directly-servable location
+ *                 (every ADMIN_* route: see admin/README.md for why
+ *                 that's true there). Set this explicitly when it
+ *                 isn't: VAULT/SEARCH's `path` values (`/vault`,
+ *                 `/search`) are short, memorable identifiers used as
+ *                 lookup keys throughout the app, but no top-level
+ *                 `/vault` or `/search` directory exists — only
+ *                 `pages/vault/` and `pages/search/` do — so `path`
+ *                 alone would 404 on refresh; `historyPath` points
+ *                 somewhere real instead, so refresh/bookmark/direct-
+ *                 URL always resolves (spec Part 8).
+ *
+ *                 Final Stabilization sprint (Milestone 2.3, Part 1)
+ *                 bug fix: `historyPath` used to be the literal file
+ *                 path (`/pages/vault/index.html`). That file *exists*,
+ *                 but this project's static server (`npx serve`, see
+ *                 package.json) 301-redirects any `/…/index.html`
+ *                 request in two hops — first to `/…/index`, then to
+ *                 `/…` — before it ever reaches the browser's address
+ *                 bar. So the literal file path was never what
+ *                 `window.location.pathname` actually held once a real
+ *                 navigation (or a refresh) landed: it was always the
+ *                 redirected, extension-less form. getRouteByPath()
+ *                 couldn't match that against `path` (too short),
+ *                 `historyPath` (had the un-redirected form), or
+ *                 `/`+`file` (same) — so a route lookup made from the
+ *                 real, post-redirect URL silently returned null. That
+ *                 URL is exactly what a Back/Forward's popstate hands
+ *                 _onPopState(), which is why "Vault -> Search -> Back"
+ *                 rendered nothing: the router found no route for the
+ *                 page it was already looking at, logged a warning, and
+ *                 gave up, leaving Search's content frozen on screen
+ *                 under a silently-changed URL. `historyPath` is now
+ *                 the redirect-free form the server actually serves
+ *                 directly (confirmed with curl -D during this fix —
+ *                 `/pages/vault`, no trailing slash, is a direct 200);
+ *                 pushing this exact string means a client-side nav's
+ *                 address bar always matches what a hard refresh would
+ *                 land on too, and getRouteByPath() (below) additionally
+ *                 normalizes away this whole family of equivalent forms
+ *                 now, so this class of mismatch can't recur even if a
+ *                 future host redirects slightly differently.
  *
  * Milestone 3.2.5 status: Home is implemented. Vault and Search are
  * student-resource routes reserved for future UI work.
@@ -37,6 +94,74 @@
  * Manager, User Management, Settings) are implemented as layout-only
  * shells — auth-gated, navigable, "Coming Soon" content only. No
  * CRUD, uploads, or database queries yet; see admin/README.md.
+ *
+ * Phase 4.3 (Search Integration Fix) status: the Search route is now
+ * 'implemented' — pages/search/index.html exists and mounts
+ * SearchPage.js, and a link to it lives in the Vault page header
+ * (pages/vault/VaultPage.js). SearchPage.js's own mount() is still
+ * the original stub — this phase wires the existing pieces together
+ * per the integration-fix spec; it does not build new Search UI.
+ *
+ * Milestone 2.1 (Unified Navigation & Application Architecture): no
+ * routes were added — every route below already existed and was
+ * already 'implemented'. This milestone only wires the existing
+ * routes together (Homepage -> Vault -> Search / Academic Structure /
+ * Archive / Admin Console, plus a way back from every page) — see
+ * pages/vault/VaultPage.js, components/dashboard/Sidebar.js, and
+ * index.html's "Enter ChE Vault" button. The one content change here:
+ * ADMIN_DASHBOARD's title is renamed 'Admin Dashboard' ->
+ * 'Management Center' (the outward-facing nav label everywhere else
+ * links to it from) per the milestone spec — its `id`, `path`, and
+ * `file` are unchanged, so this is a label change only, not a route
+ * change.
+ *
+ * Milestone 2.2 (Navigation Intelligence & Dynamic User Experience):
+ *   - One route added: ABOUT (`/about`, static, no auth) — the
+ *     homepage's top-nav "About" link previously scrolled to the
+ *     #stats section by mistake; the spec calls for a real page, so
+ *     one now exists. pages/README.md's older "About intentionally
+ *     not in the route tree" note is superseded by this — see that
+ *     file for the update.
+ *   - `rootId` added to VAULT, SEARCH, and every ADMIN_* route (see
+ *     the field reference above) so services/router.service.js can
+ *     tell, at click-time, whether a same-shell client-side
+ *     navigation is possible. HOME and ABOUT don't get one — both
+ *     are `module: null`, so they never take that code path.
+ *   - No routes removed, no `path`/`file`/`id` changed on any
+ *     existing route.
+ *
+ * Milestone 2.3 (Single Page Application Conversion):
+ *   - VAULT and SEARCH now share `rootId: 'library-app'` (previously
+ *     'vault-app' / 'search-app'), so services/router.service.js can
+ *     navigate between them client-side — see that file's own
+ *     Milestone 2.3 section for the full picture, and
+ *     components/dashboard/Sidebar.js's header for why the Admin
+ *     Console is deliberately still a separate cluster from this one,
+ *     not merged into it.
+ *   - `historyPath` added to VAULT and SEARCH (see the field reference
+ *     above) — a latent gap, not a behaviour change: nothing pushed
+ *     `path` to the address bar for either route before this
+ *     milestone (client-side navigation didn't reach them yet), so
+ *     there's no prior working behaviour this alters.
+ *   - HOME and ABOUT are unchanged and still take no part in any of
+ *     this — see README.md's Milestone 2.3 section for why, in the
+ *     same spirit as Milestone 2.2's own reasoning for scoping client-
+ *     side navigation to the Admin Console only, at the time.
+ *
+ * Final Stabilization & Acceptance Testing Sprint (bug fix):
+ *   - VAULT/SEARCH `historyPath` corrected from the literal file path
+ *     (`/pages/vault/index.html`) to the redirect-free path this
+ *     project's static server actually serves (`/pages/vault`) — see
+ *     the field reference above for the full chain of cause and
+ *     effect. This is what made "Vault -> Search -> Back" render
+ *     nothing.
+ *   - `historyPath: '/pages/about'` added to ABOUT purely so
+ *     services/router.service.js's static-page fallback can skip the
+ *     same redirect for a real navigation there too; About still never
+ *     takes part in a client-side swap (unchanged).
+ *   - getRouteByPath() now normalizes both sides of every comparison
+ *     (see normalizePath() below) as defense-in-depth alongside the
+ *     historyPath fix, not a replacement for it.
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -58,31 +183,48 @@ export const ROUTES = Object.freeze({
   VAULT: {
     id: 'vault',
     path: '/vault',
+    historyPath: '/pages/vault', // real, direct-200 URL (no server redirect) — see field reference above
     title: 'Vault',
     file: 'pages/vault/index.html',
     module: '/pages/vault/VaultPage.js',
+    rootId: 'library-app', // Milestone 2.3 — shared with SEARCH, see this file's header
     requiresAuth: false,
     showInNav: true,
-    status: 'planned',
+    status: 'implemented', // Phase 4.3 — Student Resource Library Experience
   },
 
   SEARCH: {
     id: 'search',
     path: '/search',
+    historyPath: '/pages/search', // real, direct-200 URL (no server redirect) — see field reference above
     title: 'Search',
     file: 'pages/search/index.html',
     module: '/pages/search/SearchPage.js',
+    rootId: 'library-app', // Milestone 2.3 — shared with VAULT, see this file's header
     requiresAuth: false,
     showInNav: true,
-    status: 'planned',
+    status: 'implemented', // Phase 4.3 (Integration Fix) — routed + linked from Vault; SearchPage.js's own UI is still the original stub, see that file's header.
+  },
+
+  ABOUT: {
+    id: 'about',
+    path: '/about',
+    historyPath: '/pages/about', // real, direct-200 URL — About takes no part in client-side swaps (module: null) but router.service.js's static-page fallback now prefers this over `file` to skip the same redirect hop for consistency
+    title: 'About',
+    file: 'pages/about/index.html',
+    module: null, // fully static informational page — no controller, same as HOME
+    requiresAuth: false,
+    showInNav: true,
+    status: 'implemented', // Milestone 2.2 — see this file's header
   },
 
   ADMIN_DASHBOARD: {
     id: 'admin-dashboard',
     path: '/admin',
-    title: 'Admin Dashboard',
+    title: 'Management Center', // Milestone 2.1 — renamed from 'Admin Dashboard'; id/path/file unchanged
     file: 'admin/index.html',
     module: '/pages/admin-dashboard/AdminDashboardPage.js',
+    rootId: 'admin-app',
     requiresAuth: true,
     minRole: ROLES.ADMIN, // Super Admin is also admitted — see roleAtLeast()
     showInNav: false,
@@ -101,6 +243,7 @@ export const ROUTES = Object.freeze({
     title: 'Academic Structure',
     file: 'admin/academic/index.html',
     module: '/pages/admin/AdminAcademicPage.js',
+    rootId: 'admin-app',
     requiresAuth: true,
     minRole: ROLES.ADMIN,
     showInNav: false,
@@ -113,6 +256,7 @@ export const ROUTES = Object.freeze({
     title: 'Resource Manager',
     file: 'admin/resources/index.html',
     module: '/pages/admin/AdminResourcesPage.js',
+    rootId: 'admin-app',
     requiresAuth: true,
     minRole: ROLES.ADMIN,
     showInNav: false,
@@ -125,6 +269,7 @@ export const ROUTES = Object.freeze({
     title: 'Archive Manager',
     file: 'admin/archive/index.html',
     module: '/pages/admin/AdminArchivePage.js',
+    rootId: 'admin-app',
     requiresAuth: true,
     minRole: ROLES.ADMIN,
     showInNav: false,
@@ -137,6 +282,7 @@ export const ROUTES = Object.freeze({
     title: 'User Management',
     file: 'admin/users/index.html',
     module: '/pages/admin/AdminUsersPage.js',
+    rootId: 'admin-app',
     requiresAuth: true,
     minRole: ROLES.ADMIN,
     showInNav: false,
@@ -149,6 +295,7 @@ export const ROUTES = Object.freeze({
     title: 'Settings',
     file: 'admin/settings/index.html',
     module: '/pages/admin/AdminSettingsPage.js',
+    rootId: 'admin-app',
     requiresAuth: true,
     minRole: ROLES.ADMIN,
     showInNav: false,
@@ -162,8 +309,62 @@ export function getRouteById(id) {
   return ROUTE_LIST.find((route) => route.id === id) || null;
 }
 
+/**
+ * Resolves a route by URL path. Matches against `path` (the canonical
+ * lookup key), `historyPath` (Milestone 2.3 — what the address bar
+ * actually shows for routes where that differs from `path`; see the
+ * field reference above), or `/file` (the real, always-servable
+ * location) — so a route can be found regardless of which of the
+ * three equivalent strings a caller has in hand.
+ *
+ * Both the incoming path and all three candidates are run through
+ * normalizePath() first (Final Stabilization sprint, Part 1) so that
+ * query strings, a trailing slash, a trailing `/index` or `/index.html`,
+ * or a bare `.html` extension never cause an otherwise-identical path to
+ * miss a match — see normalizePath()'s own comment for why this matters
+ * here specifically.
+ *
+ * @param {string} path
+ * @returns {object|null}
+ */
 export function getRouteByPath(path) {
-  return ROUTE_LIST.find((route) => route.path === path) || null;
+  const bare = normalizePath(path);
+  return ROUTE_LIST.find(
+    (route) =>
+      normalizePath(route.path) === bare ||
+      (route.historyPath && normalizePath(route.historyPath) === bare) ||
+      normalizePath(`/${route.file}`) === bare,
+  ) || null;
+}
+
+/**
+ * Normalizes a URL path so equivalent forms compare equal:
+ *   /pages/vault/index.html  →  /pages/vault
+ *   /pages/vault/index       →  /pages/vault   (npx serve's own first redirect hop)
+ *   /pages/vault/            →  /pages/vault
+ *   /pages/vault             →  /pages/vault   (unchanged)
+ *   /                        →  /              (root is never stripped down to '')
+ *
+ * Final Stabilization sprint, Part 1 — added as a defense-in-depth
+ * companion to the historyPath fix above, not a replacement for it:
+ * historyPath now matches what this static server actually serves
+ * without a redirect, but a route lookup can still receive any of the
+ * forms above (a hard refresh after a *different* host redirects its
+ * own way, someone pasting a URL with a trailing slash, the original
+ * pre-redirect file path from a fetch() or a stale bookmark, etc.).
+ * Comparing normalized forms on both sides means none of that can
+ * silently drop back into the exact bug this sprint fixed.
+ *
+ * @param {string} path
+ * @returns {string}
+ */
+function normalizePath(path) {
+  let bare = String(path || '').split('?')[0].split('#')[0];
+  if (!bare) return '/';
+  bare = bare.replace(/\/index(\.html)?$/, '') || '/';
+  bare = bare.replace(/\.html$/, '') || '/';
+  if (bare.length > 1 && bare.endsWith('/')) bare = bare.slice(0, -1);
+  return bare;
 }
 
 /** Routes a public Navbar/Footer component can safely list. */

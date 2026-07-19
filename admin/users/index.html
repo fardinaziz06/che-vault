@@ -18,10 +18,19 @@
 </div>
 <script type="module">
   import { AdminUsersPage } from '/pages/admin/AdminUsersPage.js';
+  import { router } from '/services/router.service.js';
 
   const root = document.getElementById('admin-app');
   const page = new AdminUsersPage();
   page.mount(root);
+
+  // Milestone 2.2 — registers this page with the router so a Sidebar
+  // click to another admin section can unmount it cleanly and swap in
+  // the next page without a full reload. See services/router.service.js
+  // for the full picture (falls back to a real navigation automatically
+  // if anything's ever not safe to do client-side).
+  router.setActivePage(page, root);
+  router.init();
 
   window.addEventListener('beforeunload', () => page.unmount(root));
 </script>

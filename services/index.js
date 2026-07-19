@@ -29,6 +29,11 @@
  *   stats       -> getVaultStats, getCourseResourceCount
  *   user        -> getCurrentUserProfile, updateCurrentUserProfile, setUserRole, ...
  *   router      -> Router, router (singleton)
+ *   navigationState -> saveFilterState, getFilterState, saveLastRoute,
+ *                  getLastRoute (Milestone 2.3 — session-scoped filter
+ *                  memory + "recently opened page"; see that file's
+ *                  own header for why it's sessionStorage-backed
+ *                  rather than an in-memory store)
  *   permissions -> namespaced (see below), not star-exported. Its
  *                  isAdmin() is the role-hierarchy-aware version and would
  *                  shadow auth.service.js's existing isAdmin() if flattened.
@@ -69,6 +74,7 @@ export * from './storage.service.js';
 export * from './search.service.js';
 export * from './stats.service.js';
 export * from './user.service.js';
+export * from './navigationState.service.js';
 export { Router, router } from './router.service.js';
 export * as permissions from './permissions.service.js';
 export * as resourceManager from './resourceManager.service.js';

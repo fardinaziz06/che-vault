@@ -1,0 +1,639 @@
+/**
+ * styles/pages/vault.css
+ * ─────────────────────────────────────────────────────────────────
+ * Styles for the Vault page (Phase 4.3 — Student Resource Library
+ * Experience). Same surface/border/radius/spacing language as
+ * styles/pages/admin.css's Resource Manager section (`.resources-*`)
+ * — this page reads as part of the same product, not a bolt-on —
+ * but scoped under its own `.vault-*` prefix throughout, since this
+ * is a public/student page rather than part of the Admin Console.
+ *
+ * Assumes tokens.css, reset.css, and base.css are linked first — see
+ * pages/vault/index.html and styles/README.md's recommended <head>
+ * order.
+ *
+ * Addendum — Milestone 2.1 (Unified Navigation & Application
+ * Architecture): the Phase 4.3 Integration Fix's single
+ * `.vault-search-page-link` (one link out, to Search) is generalized
+ * below into `.vault-hub-nav` / `.vault-hub-link` — Vault's own
+ * "every major feature is one click away" hub nav, per the milestone
+ * spec. Same token language and the same slot in `.vault-header-row`
+ * the single link already occupied; nothing about that layout changed,
+ * just what's inside it.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* Screen-reader only — same recipe as index.html's own .sr-only,
+   kept local here rather than added to the shared base.css, since
+   this phase's footprint should stay limited to what it touches. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.vault-gate-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Page shell ─────────────────────────────────────────────── */
+
+.vault-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 32px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.vault-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Final Stabilization sprint, Part 2 — see pages/vault/VaultPage.js's
+   mount() comment above the element this styles. Same treatment as
+   .vault-semester-back below, on purpose (one visual language for
+   "small link back to somewhere"); align-self is needed here (and
+   isn't on .vault-semester-back) because this one sits inside
+   .vault-header's column flex, which stretches children full-width
+   by default. */
+.vault-home-link {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.vault-home-link:hover,
+.vault-home-link:focus-visible {
+  color: var(--teal);
+}
+
+.vault-eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.vault-header h1 {
+  font-size: 32px;
+  color: var(--text);
+}
+
+.vault-subtitle {
+  font-size: 15px;
+  color: var(--text2);
+  max-width: 560px;
+}
+
+/* ─── Header row + Hub navigation (Milestone 2.1) ─────────────────
+   Wraps .vault-header so the hub nav can sit alongside it without
+   altering .vault-header's own internal (column) layout. */
+
+.vault-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.vault-hub-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.vault-hub-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.vault-hub-link:hover,
+.vault-hub-link:focus-visible {
+  border-color: var(--teal);
+  color: var(--text);
+  background: var(--bg3);
+}
+
+/* The pill representing wherever the user already is (Dashboard, i.e.
+   Vault itself) — same "current section" treatment as
+   .admin-nav-link.is-active in styles/pages/admin.css, so the two
+   hub navs (Vault's and the Admin Console's) read as the same
+   language even though they're visually distinct components. */
+.vault-hub-link.is-current {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: rgba(93, 202, 165, 0.1);
+}
+
+/* ─── Semester scope banner (Milestone 2.2, Part 3) ─────────────
+   Shown only when a homepage semester card deep-links here
+   (?semester=) — see pages/vault/VaultPage.js's createSemesterScope-
+   Banner(). Same surface/border/radius token language as
+   .vault-hub-link above so it reads as part of the same page. */
+
+.vault-semester-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.vault-semester-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.vault-semester-back:hover,
+.vault-semester-back:focus-visible {
+  color: var(--teal);
+}
+
+.vault-semester-label {
+  flex-shrink: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--border2);
+  color: var(--text);
+  font-family: var(--ff-display);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.vault-semester-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.vault-semester-chip {
+  padding: 7px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  background: var(--bg3);
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.vault-semester-chip:hover,
+.vault-semester-chip:focus-visible {
+  border-color: var(--teal);
+  color: var(--text);
+}
+
+.vault-semester-chip.is-active {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: rgba(93, 202, 165, 0.1);
+}
+
+/* ─── Toolbar: search + filters + sort ──────────────────────── */
+
+.vault-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vault-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vault-search-icon {
+  position: absolute;
+  left: 16px;
+  font-size: 15px;
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.vault-search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 13px 44px;
+  font-family: var(--ff-body);
+  font-size: 14.5px;
+  color: var(--text);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vault-search-input::placeholder {
+  color: var(--text3);
+}
+
+.vault-search-input:hover {
+  border-color: var(--border2);
+  background: var(--bg3);
+}
+
+.vault-search-input:focus-visible {
+  border-color: var(--teal);
+  background: var(--bg3);
+}
+
+.vault-search-clear {
+  position: absolute;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.vault-search-clear:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+.vault-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vault-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vault-filter-field label {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.vault-filter-select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vault-filter-select:hover {
+  background: var(--surface);
+}
+
+.vault-filter-select:focus-visible {
+  border-color: var(--teal);
+}
+
+/* ─── Status line ────────────────────────────────────────────── */
+
+.vault-status {
+  font-family: var(--ff-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--text3);
+}
+
+/* ─── Resource grid + cards ──────────────────────────────────── */
+
+.vault-resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.vault-resource-card {
+  --card-accent: var(--teal);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 14px;
+  padding: 20px;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.vault-resource-card:hover {
+  background: var(--bg3);
+  transform: translateY(-2px);
+}
+
+.vault-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.vault-card-icon {
+  font-size: 26px;
+  line-height: 1;
+  color: var(--card-accent);
+  flex: none;
+}
+
+.vault-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.vault-card-title {
+  font-family: var(--ff-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vault-card-subject {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: var(--text2);
+}
+
+.vault-card-desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vault-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vault-card-badge {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  white-space: nowrap;
+}
+
+.vault-card-badge--category {
+  color: var(--card-accent);
+  border-color: var(--card-accent);
+  background: color-mix(in srgb, var(--card-accent) 14%, transparent);
+}
+
+.vault-card-badge--filetype {
+  color: var(--text2);
+}
+
+.vault-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  color: var(--text3);
+}
+
+/* ─── Skeleton loading state ─────────────────────────────────── */
+
+.vault-resource-card--skeleton {
+  --card-accent: var(--border2);
+  cursor: default;
+}
+
+.vault-resource-card--skeleton:hover {
+  background: var(--surface);
+  transform: none;
+}
+
+.vault-skeleton-block {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 37%, var(--bg3) 63%);
+  background-size: 400px 100%;
+  animation: vault-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.vault-skeleton-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  flex: none;
+}
+
+.vault-skeleton-line {
+  height: 11px;
+  border-radius: 4px;
+}
+
+.vault-skeleton-line--title {
+  width: 85%;
+  height: 14px;
+}
+
+.vault-skeleton-line--subject {
+  width: 45%;
+}
+
+.vault-skeleton-line--desc {
+  width: 100%;
+}
+
+.vault-skeleton-line--desc-short {
+  width: 60%;
+}
+
+.vault-skeleton-pill {
+  width: 64px;
+  height: 18px;
+  border-radius: 999px;
+}
+
+@keyframes vault-skeleton-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+/* ─── Empty state ─────────────────────────────────────────────
+   Generic — see components/common/EmptyState.js's own header for
+   why this lives here rather than in a shared stylesheet today.
+   grid-column spans the full grid width so it sits cleanly inside
+   .vault-resource-grid without needing a separate wrapper element. */
+
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+
+.empty-state-icon {
+  font-size: 30px;
+}
+
+.empty-state-title {
+  font-family: var(--ff-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-state-message {
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 360px;
+}
+
+.empty-state-action {
+  margin-top: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-family: var(--ff-body);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.empty-state-action:hover {
+  background: rgba(93, 202, 165, 0.2);
+  border-color: rgba(93, 202, 165, 0.5);
+}
+
+/* ─── Responsive ──────────────────────────────────────────────
+   Same 1024px / 640px breakpoints as styles/pages/admin.css. */
+
+@media (max-width: 1024px) {
+  .vault-page {
+    padding: 40px 24px 72px;
+  }
+
+  .vault-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .vault-page {
+    padding: 32px 16px 64px;
+    gap: 20px;
+  }
+
+  .vault-header h1 {
+    font-size: 26px;
+  }
+
+  .vault-header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .vault-hub-nav {
+    align-self: flex-start;
+  }
+
+  .vault-semester-chips {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .vault-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .vault-resource-grid {
+    grid-template-columns: 1fr;
+  }
+}

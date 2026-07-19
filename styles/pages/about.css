@@ -1,0 +1,242 @@
+/**
+ * styles/pages/about.css
+ * ─────────────────────────────────────────────────────────────────
+ * Styles for the About page (Milestone 2.2, Part 1 — "About ChE
+ * Vault"). Same surface/border/radius/spacing language as
+ * styles/pages/vault.css, scoped under its own `.about-*` prefix.
+ *
+ * This is a reading page, not a browsing one — narrower max-width
+ * than Vault's 1280px (see .about-page below), no toolbar, no grid
+ * of cards to scan. The category grid at the bottom is the one
+ * exception, and even that's capped at 3 columns for the same reason.
+ *
+ * Assumes tokens.css, reset.css, and base.css are linked first — see
+ * pages/about/index.html and styles/README.md's recommended <head>
+ * order. The back-home link at the top of that file reuses base.css's
+ * .back-to-vault as-is (styling only — it's a generic top-left "back"
+ * pill, not vault-specific) rather than duplicating the same handful
+ * of rules under a new class name.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Page shell ─────────────────────────────────────────────── */
+
+.about-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 32px 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+}
+
+.about-section-label {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 20px;
+}
+
+/* ─── Hero ───────────────────────────────────────────────────── */
+
+.about-hero {
+  padding-top: 24px;
+}
+
+.about-eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 18px;
+}
+
+.about-hero h1 {
+  font-family: var(--ff-display);
+  font-size: clamp(32px, 4.5vw, 52px);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: var(--text);
+  margin-bottom: 22px;
+}
+
+.about-hero h1 em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--teal);
+}
+
+.about-lede {
+  font-family: var(--ff-body);
+  font-size: 16px;
+  font-weight: 300;
+  color: var(--text2);
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+/* ─── Structure flow ─────────────────────────────────────────── */
+
+.about-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.about-flow-step {
+  padding: 9px 16px;
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+}
+
+.about-flow-arrow {
+  color: var(--teal);
+  font-size: 15px;
+}
+
+.about-structure-note {
+  font-family: var(--ff-body);
+  font-size: 14.5px;
+  font-weight: 300;
+  color: var(--text2);
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+/* ─── Category grid ──────────────────────────────────────────── */
+
+.about-category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.about-category-card {
+  --card-accent: var(--teal); /* overridden inline per category — see pages/about/index.html */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--border2);
+  border-top: 2px solid var(--card-accent);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.about-category-card:hover {
+  background: var(--bg3);
+  transform: translateY(-2px);
+}
+
+.about-category-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.about-category-title {
+  font-family: var(--ff-display);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.about-category-desc {
+  font-family: var(--ff-body);
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--text2);
+  line-height: 1.55;
+}
+
+/* ─── Closing CTA ────────────────────────────────────────────── */
+
+.about-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.about-cta-note {
+  font-family: var(--ff-body);
+  font-size: 14px;
+  font-weight: 300;
+  color: var(--text3);
+}
+
+.about-cta-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 10px;
+  background: var(--teal);
+  color: var(--bg);
+  font-family: var(--ff-body);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.about-cta-button svg {
+  transition: transform 0.15s ease;
+}
+
+.about-cta-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(93, 202, 165, 0.25);
+}
+
+.about-cta-button:hover svg {
+  transform: translateX(2px);
+}
+
+.about-cta-button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+/* ─── Responsive ─────────────────────────────────────────────── */
+
+@media (max-width: 720px) {
+  .about-category-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .about-page {
+    padding: 32px 20px 96px;
+    gap: 56px;
+  }
+
+  .about-category-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-flow {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-category-card,
+  .about-cta-button,
+  .about-cta-button svg {
+    transition: none;
+  }
+}

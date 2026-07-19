@@ -41,6 +41,7 @@ import { createElement, on } from '../utils/dom.js';
 import { logger } from '../utils/logger.js';
 import { createSidebar } from '../components/dashboard/Sidebar.js';
 import { createTopbar } from '../components/dashboard/Topbar.js';
+import { DEV_BYPASS_AUTH, DEV_MOCK_ADMIN_USER } from '../services/core/devAuthBypass.js';
 
 const SIGNED_OUT_REDIRECT = '/';
 
@@ -54,27 +55,60 @@ const SIGNED_OUT_REDIRECT = '/';
 // build against locally, so it is switched off here, behind a single
 // flag, for local development only.
 //
-// TODO(auth): Remove this entire block (DEV_BYPASS_AUTH,
-// DEV_MOCK_ADMIN_USER) and the `if (DEV_BYPASS_AUTH)` branch inside
-// createAdminLayout() below once real authentication (login screen +
-// session bootstrap) is implemented. Do NOT ship this to production —
-// if this file is ever deployed before the real guard is restored,
-// set DEV_BYPASS_AUTH = false first.
+// Milestone 2.3: DEV_BYPASS_AUTH and DEV_MOCK_ADMIN_USER now live in
+// services/core/devAuthBypass.js, not here — see that file's header
+// for why (services/router.service.js needs the exact same flag for
+// its own, separate navigation guard, and two independently-edited
+// copies of "true"/the mock user is exactly the kind of drift that
+// caused the router's guard and this one to briefly disagree during
+// that milestone's own testing). Nothing about *this* file's
+// behaviour changed — same flag, same value, same effect, just
+// imported instead of declared inline.
+//
+// TODO(auth): remove the `if (DEV_BYPASS_AUTH)` branch inside
+// createAdminLayout() below (and the import above), then delete
+// services/core/devAuthBypass.js per that file's own TODO, once real
+// authentication (login screen + session bootstrap) is implemented.
+// Do NOT ship this to production — if this file is ever deployed
+// before the real guard is restored, set DEV_BYPASS_AUTH = false in
+// services/core/devAuthBypass.js first.
 // ─────────────────────────────────────────────────────────────────
-const DEV_BYPASS_AUTH = true;
 
 /**
- * Fake Supabase-shaped user, present only so downstream reads —
- * getUserRole()/canAccessRoute() (app_metadata.role) and the
- * uploadedBy lookup in AdminResourcesPage.js (user_metadata.full_name
- * / email) — see a real-looking Super Admin instead of null.
+ * Milestone 2.3, Part 3 ("avoid re-fetching or rebuilding UI
+ * unnecessarily") / Part 9 ("avoid duplicate API/service calls"):
+ * every admin page's mount() calls createAdminLayout() again on its
+ * own, so once real authentication replaces DEV_BYPASS_AUTH, a
+ * Sidebar click swapping between two admin pages (services/
+ * router.service.js's client-side path, unchanged by this milestone)
+ * would call getCurrentUser() fresh on every single navigation — the
+ * exact redundant per-navigation call those two Parts ask to avoid.
+ *
+ * Cached per DOCUMENT via a plain module-level variable — nothing
+ * fancier is needed because a real page load (a fresh `<script
+ * type="module">` evaluation) already resets it for free. That's the
+ * correct boundary: a client-side swap between two already-open admin
+ * pages should reuse one session check; a genuinely fresh document —
+ * a hard refresh, a direct link, or arriving from a completely
+ * different real page — should always re-verify, and sign-out
+ * (below) already forces a real navigation, so it never needs to
+ * clear this by hand.
+ *
+ * Currently inert, on purpose: under DEV_BYPASS_AUTH, getCurrentUser()
+ * is never called at all (the mock user below is used directly), and
+ * with Supabase left unconfigured, that function already resolves
+ * with no network call regardless (see services/core/
+ * supabaseClient.js). This starts doing real work only once both of
+ * those change — ready for that day rather than rebuilt for it, per
+ * Part 11.
  */
-const DEV_MOCK_ADMIN_USER = Object.freeze({
-  id: 'dev-mock-super-admin',
-  email: 'dev@chevault.local',
-  app_metadata: Object.freeze({ role: 'super_admin' }),
-  user_metadata: Object.freeze({ full_name: 'Dev Super Admin (mock)' }),
-});
+let _cachedUserPromise = null;
+function getCachedCurrentUser() {
+  if (!_cachedUserPromise) {
+    _cachedUserPromise = getCurrentUser();
+  }
+  return _cachedUserPromise;
+}
 
 /**
  * @param {{ route: object, activeRouteId: string }} options
@@ -103,7 +137,7 @@ export async function createAdminLayout({ route, activeRouteId } = {}) {
     );
     user = DEV_MOCK_ADMIN_USER;
   } else {
-    user = await getCurrentUser();
+    user = await getCachedCurrentUser();
 
     if (!canAccessRoute(user, route)) {
       logger.warn('[AdminLayout] Access denied for /admin route — redirecting.', route?.id);
