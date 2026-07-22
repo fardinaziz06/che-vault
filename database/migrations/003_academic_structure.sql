@@ -142,61 +142,92 @@ CREATE INDEX IF NOT EXISTS idx_subjects_is_active
 
 -- ─── 6. Row Level Security ───────────────────────────────────────
 -- Public read (anon). Write requires admin role (set in app_metadata).
--- Assumes a helper function is_admin() already exists; if not, create it:
 --
---   CREATE OR REPLACE FUNCTION is_admin()
---   RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
---     SELECT (auth.jwt() -> 'app_metadata' ->> 'role') IN ('admin', 'super_admin')
---   $$;
+-- is_admin() below was previously documented here as a comment only
+-- ("assumes ... already exists; if not, create it") rather than an
+-- executed statement — every policy in this file (and in 005 and 006,
+-- which reuse it) depends on it, so a fresh project applying these
+-- migrations in order from an empty database had no file that ever
+-- actually created it. Materialized for real as of Milestone 3.2 /
+-- 007_profiles_and_role_sync.sql, which added three more dependents
+-- (two RLS policies + one trigger) and made that gap worth closing at
+-- the source. CREATE OR REPLACE is non-destructive: if your project
+-- already has this function (from having run the snippet manually, as
+-- the original comment suggested), this changes nothing.
+
+CREATE OR REPLACE FUNCTION is_admin()
+RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+  SELECT (auth.jwt() -> 'app_metadata' ->> 'role') IN ('admin', 'super_admin')
+$$;
+
+COMMENT ON FUNCTION is_admin() IS
+  'TRUE for the admin and super_admin roles. Reused (not redefined) by '
+  'every later migration''s RLS policies — see 005, 006, and '
+  '007_profiles_and_role_sync.sql.';
 
 ALTER TABLE academic_years ENABLE ROW LEVEL SECURITY;
 ALTER TABLE semesters      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subjects        ENABLE ROW LEVEL SECURITY;
 
 -- academic_years policies
+-- (DROP ... IF EXISTS guards added so this file is actually safe to
+-- re-run, as database/README.md already claims — CREATE POLICY alone
+-- errors on a second run. Matches the pattern 006 already uses.)
+DROP POLICY IF EXISTS "academic_years_select_public" ON academic_years;
 CREATE POLICY "academic_years_select_public"
   ON academic_years FOR SELECT USING (TRUE);
 
+DROP POLICY IF EXISTS "academic_years_insert_admin" ON academic_years;
 CREATE POLICY "academic_years_insert_admin"
   ON academic_years FOR INSERT
   WITH CHECK (is_admin());
 
+DROP POLICY IF EXISTS "academic_years_update_admin" ON academic_years;
 CREATE POLICY "academic_years_update_admin"
   ON academic_years FOR UPDATE
   USING (is_admin());
 
+DROP POLICY IF EXISTS "academic_years_delete_admin" ON academic_years;
 CREATE POLICY "academic_years_delete_admin"
   ON academic_years FOR DELETE
   USING (is_admin());
 
 -- semesters policies
+DROP POLICY IF EXISTS "semesters_select_public" ON semesters;
 CREATE POLICY "semesters_select_public"
   ON semesters FOR SELECT USING (TRUE);
 
+DROP POLICY IF EXISTS "semesters_insert_admin" ON semesters;
 CREATE POLICY "semesters_insert_admin"
   ON semesters FOR INSERT
   WITH CHECK (is_admin());
 
+DROP POLICY IF EXISTS "semesters_update_admin" ON semesters;
 CREATE POLICY "semesters_update_admin"
   ON semesters FOR UPDATE
   USING (is_admin());
 
+DROP POLICY IF EXISTS "semesters_delete_admin" ON semesters;
 CREATE POLICY "semesters_delete_admin"
   ON semesters FOR DELETE
   USING (is_admin());
 
 -- subjects policies
+DROP POLICY IF EXISTS "subjects_select_public" ON subjects;
 CREATE POLICY "subjects_select_public"
   ON subjects FOR SELECT USING (TRUE);
 
+DROP POLICY IF EXISTS "subjects_insert_admin" ON subjects;
 CREATE POLICY "subjects_insert_admin"
   ON subjects FOR INSERT
   WITH CHECK (is_admin());
 
+DROP POLICY IF EXISTS "subjects_update_admin" ON subjects;
 CREATE POLICY "subjects_update_admin"
   ON subjects FOR UPDATE
   USING (is_admin());
 
+DROP POLICY IF EXISTS "subjects_delete_admin" ON subjects;
 CREATE POLICY "subjects_delete_admin"
   ON subjects FOR DELETE
   USING (is_admin());

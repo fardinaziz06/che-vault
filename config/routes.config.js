@@ -162,6 +162,26 @@
  *   - getRouteByPath() now normalizes both sides of every comparison
  *     (see normalizePath() below) as defense-in-depth alongside the
  *     historyPath fix, not a replacement for it.
+ *
+ * Milestone 3.2 (Supabase Auth Integration):
+ *   - Four routes added: LOGIN (`/login`), SIGNUP (`/signup`),
+ *     FORGOT_PASSWORD (`/forgot-password`), RESET_PASSWORD
+ *     (`/reset-password`) — see pages/auth/README.md. All four share
+ *     `rootId: 'auth-app'` so services/router.service.js can navigate
+ *     between them client-side (e.g. Login's "Don't have an account?"
+ *     link to Signup), the same mechanism VAULT/SEARCH already use for
+ *     their pair. No `historyPath` needed on any of the four: like
+ *     every ADMIN_* route, `path` already IS a real, directly-servable
+ *     location (`login/index.html` etc. live at the project root,
+ *     mirroring the file's own existing note on ADMIN_* above) —
+ *     RESET_PASSWORD in particular has to work this way, since
+ *     Supabase's password-reset email links straight to it with no
+ *     prior client-side navigation to fall back on.
+ *   - None of HOME, VAULT, SEARCH, ABOUT, or any ADMIN_* route's
+ *     `requiresAuth` changed. Vault/Search remain publicly browsable —
+ *     an explicit product decision this milestone's spec preserves,
+ *     not an oversight; see pages/auth/README.md for where auth is
+ *     actually required (accounts, profiles, uploads, admin).
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -216,6 +236,60 @@ export const ROUTES = Object.freeze({
     requiresAuth: false,
     showInNav: true,
     status: 'implemented', // Milestone 2.2 — see this file's header
+  },
+
+  // ─── Auth — Milestone 3.2 (Supabase Auth Integration) ─────────────
+  // Each `file` lives at the project root (mirroring its `path`
+  // exactly), same reasoning as the Admin Console below — see
+  // pages/auth/README.md. All four share `rootId: 'auth-app'` so
+  // services/router.service.js can navigate between them client-side.
+
+  LOGIN: {
+    id: 'login',
+    path: '/login',
+    title: 'Sign In',
+    file: 'login/index.html',
+    module: '/pages/auth/LoginPage.js',
+    rootId: 'auth-app',
+    requiresAuth: false,
+    showInNav: false,
+    status: 'implemented',
+  },
+
+  SIGNUP: {
+    id: 'signup',
+    path: '/signup',
+    title: 'Sign Up',
+    file: 'signup/index.html',
+    module: '/pages/auth/SignupPage.js',
+    rootId: 'auth-app',
+    requiresAuth: false,
+    showInNav: false,
+    status: 'implemented',
+  },
+
+  FORGOT_PASSWORD: {
+    id: 'forgot-password',
+    path: '/forgot-password',
+    title: 'Forgot Password',
+    file: 'forgot-password/index.html',
+    module: '/pages/auth/ForgotPasswordPage.js',
+    rootId: 'auth-app',
+    requiresAuth: false,
+    showInNav: false,
+    status: 'implemented',
+  },
+
+  RESET_PASSWORD: {
+    id: 'reset-password',
+    path: '/reset-password', // must stay a real, direct-200 top-level path — config/supabase.config.js#AUTH_REDIRECT_URLS links here straight from the password-reset email, with no prior page to fall back from
+    title: 'Reset Password',
+    file: 'reset-password/index.html',
+    module: '/pages/auth/ResetPasswordPage.js',
+    rootId: 'auth-app',
+    requiresAuth: false,
+    showInNav: false,
+    status: 'implemented',
   },
 
   ADMIN_DASHBOARD: {

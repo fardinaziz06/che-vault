@@ -1863,7 +1863,14 @@ body.is-entering-vault{
   <!-- Milestone 2.1 — Unified Navigation: primary entry point into the app -->
   <div class="nav-actions">
     <a href="/pages/vault" class="nav-cta nav-cta-primary js-enter-vault" aria-label="Enter ChE Vault">Enter ChE Vault</a>
-    <button class="nav-cta" aria-label="Sign in to ChE Vault">Sign in</button>
+    <!-- Milestone 3.2 — was a dead <button> with no destination; now a
+         real link, same nav-cta styling (untouched), same
+         js-enter-vault fade-out already used by every other outbound
+         link on this page. id is targeted by the small session-aware
+         script near the end of <body> — swaps this to "My Account" /
+         "/vault" when a session is already restored, so a signed-in
+         person isn't shown a sign-in prompt on their own homepage. -->
+    <a href="/login" id="nav-sign-in-link" class="nav-cta js-enter-vault" aria-label="Sign in to ChE Vault">Sign in</a>
   </div>
 </nav>
 
@@ -4550,6 +4557,33 @@ if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
     document.body.classList.remove('is-entering-vault');
   });
 })();
+</script>
+
+<script type="module">
+  // Milestone 3.2 — Supabase Auth Integration. getSession() is a
+  // fast, local-only read (services/auth.service.js) — no network
+  // round trip, so this can't delay or block the page's own
+  // animations, which are untouched by this addition. If a session
+  // was already restored (services/core/supabaseClient.js persists it
+  // across reloads), swap the sign-in link so a signed-in person
+  // isn't shown a sign-in prompt on their own homepage — same
+  // nav-cta element, same position, same styling; only the
+  // label/destination change. href points at /pages/vault, not the
+  // short /vault path, matching every other outbound link on this
+  // page (e.g. "Enter ChE Vault" above) — see config/routes.config.js's
+  // field reference for why the short path isn't a real, directly
+  // servable location the way /pages/vault is.
+  import { getSession } from '/services/auth.service.js';
+
+  const signInLink = document.getElementById('nav-sign-in-link');
+
+  getSession().then((session) => {
+    if (session?.user && signInLink) {
+      signInLink.textContent = 'My Account';
+      signInLink.setAttribute('href', '/pages/vault');
+      signInLink.setAttribute('aria-label', 'Go to your ChE Vault account');
+    }
+  });
 </script>
 
 </body>

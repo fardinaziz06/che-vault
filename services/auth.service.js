@@ -5,16 +5,18 @@
  * Auth. No page or component may import supabaseClient directly.
  *
  * Covered operations:
- *   signIn            – email / password sign-in
- *   signOut           – invalidate current session
- *   getCurrentUser    – return the currently authenticated user (server-validated)
- *   getSession        – return the current session (token + user) from local storage
- *   isAuthenticated   – quick boolean check for "is anyone signed in?"
- *   initAuth          – initialise auth on app startup; restore session + subscribe
- *   onAuthStateChange – subscribe to auth state changes
- *   isAdmin           – check whether a user holds the admin role
- *   resetPassword     – send a password-reset email
- *   updatePassword    – update the authenticated user's password
+ *   signUp                  – email / password account creation
+ *   signIn                  – email / password sign-in
+ *   signOut                 – invalidate current session
+ *   resendConfirmationEmail – re-send the signup confirmation email
+ *   getCurrentUser          – return the currently authenticated user (server-validated)
+ *   getSession              – return the current session (token + user) from local storage
+ *   isAuthenticated         – quick boolean check for "is anyone signed in?"
+ *   initAuth                – initialise auth on app startup; restore session + subscribe
+ *   onAuthStateChange       – subscribe to auth state changes
+ *   isAdmin                 – check whether a user holds the admin role
+ *   resetPassword           – send a password-reset email
+ *   updatePassword          – update the authenticated user's password
  *
  * Return shapes:
  *   Mutating calls   → ServiceResponse  { success, data, error, code }
@@ -86,6 +88,85 @@ export async function signIn(email, password) {
   } catch (thrown) {
     const message = getAuthErrorMessage(thrown);
     logger.error(`[${SERVICE}.signIn] Unexpected exception:`, message);
+    return fail(message);
+  }
+}
+
+// ─── Sign Up ──────────────────────────────────────────────────────
+
+/**
+ * Create a new account with email and password.
+ *
+ * Does NOT insert a row into `profiles` — that happens automatically,
+ * server-side, via the `handle_new_user()` trigger defined in
+ * database/migrations/007_profiles_and_role_sync.sql (fires on every
+ * new auth.users row). Nothing in the client needs to — or should —
+ * write profiles directly on signup.
+ *
+ * Whether `data.session` comes back populated depends on your Supabase
+ * project's "Confirm email" setting (Dashboard → Authentication →
+ * Providers → Email):
+ *   - Confirmations ON  (recommended, the project default): data.user
+ *     is returned but data.session is null. The account exists but
+ *     cannot sign in until the confirmation link is clicked. Show a
+ *     "check your email" state — do not treat this as a failure.
+ *   - Confirmations OFF: data.session is populated immediately and the
+ *     person is already signed in.
+ *
+ * On successful confirmation, Supabase redirects the browser to
+ * AUTH_REDIRECT_URLS.EMAIL_CONFIRMED (config/supabase.config.js) — that
+ * URL must be registered in the Dashboard's Redirect URLs list, same
+ * requirement as resetPassword()'s redirect below.
+ *
+ * Common failure codes (see services/core/authErrors.js):
+ *   'email_exists'    – an account with this email already exists
+ *   'weak_password'   – does not meet the project's password policy
+ *   'invalid_email'   – malformed email address
+ *
+ * @param {string} email
+ * @param {string} password
+ * @param {{ fullName?: string }} [options]
+ *   fullName, if provided, is stored as auth.users.raw_user_meta_data
+ *   .full_name and copied into profiles.display_name by the signup
+ *   trigger. Optional — a person can fill this in later instead.
+ * @returns {Promise<ServiceResponse>} data: { user, session } — session
+ *   is null when email confirmation is required (see above).
+ *
+ * @example
+ * const { success, data, error, code } = await signUp(email, password, { fullName });
+ * if (!success) return showFormError(error);
+ * if (!data.session) showCheckYourEmailState();
+ * else                redirectToVault();
+ */
+export async function signUp(email, password, { fullName } = {}) {
+  const client = await getSupabaseClient();
+  if (!client) return fail('Authentication is not available — Supabase is not configured.');
+
+  try {
+    const { data, error } = await client.auth.signUp({
+      email,
+      password,
+      options: {
+        data: fullName ? { full_name: fullName } : undefined,
+        emailRedirectTo: typeof window !== 'undefined'
+          ? `${window.location.origin}${AUTH_REDIRECT_URLS.EMAIL_CONFIRMED}`
+          : undefined,
+      },
+    });
+
+    if (error) {
+      const message = getAuthErrorMessage(error);
+      const { code }  = normaliseError(error);
+      logger.warn(`[${SERVICE}.signUp]`, message, code ?? '');
+      return fail(message, code);
+    }
+
+    logger.info(`[${SERVICE}.signUp] Account created:`, data.user?.email,
+      data.session ? '(session active)' : '(awaiting email confirmation)');
+    return ok(data);
+  } catch (thrown) {
+    const message = getAuthErrorMessage(thrown);
+    logger.error(`[${SERVICE}.signUp] Unexpected exception:`, message);
     return fail(message);
   }
 }
@@ -393,6 +474,44 @@ export async function resetPassword(email) {
         : AUTH_REDIRECT_URLS.RESET_PASSWORD,
     }),
     `${SERVICE}.resetPassword`
+  );
+}
+
+// ─── Resend Confirmation Email ────────────────────────────────────
+
+/**
+ * Re-send the signup confirmation email.
+ *
+ * Intended for the case where signIn() fails with code
+ * 'email_not_confirmed' — the account exists and the password is
+ * correct, but the person never completed (or lost) the original
+ * confirmation email. Uses the same AUTH_REDIRECT_URLS.EMAIL_CONFIRMED
+ * redirect as signUp().
+ *
+ * @param {string} email
+ * @returns {Promise<ServiceResponse>}
+ *
+ * @example
+ * const { success, data, error, code } = await signIn(email, password);
+ * if (!success && code === 'email_not_confirmed') {
+ *   showResendButton(() => resendConfirmationEmail(email));
+ * }
+ */
+export async function resendConfirmationEmail(email) {
+  const client = await getSupabaseClient();
+  if (!client) return fail('Authentication is not available — Supabase is not configured.');
+
+  return serviceCall(
+    () => client.auth.resend({
+      type: 'signup',
+      email,
+      options: {
+        emailRedirectTo: typeof window !== 'undefined'
+          ? `${window.location.origin}${AUTH_REDIRECT_URLS.EMAIL_CONFIRMED}`
+          : undefined,
+      },
+    }),
+    `${SERVICE}.resendConfirmationEmail`
   );
 }
 

@@ -34,7 +34,7 @@
  * ─────────────────────────────────────────────────────────────────
  */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from '../../config/supabase.config.js';
+import { resolveSupabaseCredentials } from '../../config/supabase.config.js';
 import { logger } from '../../utils/logger.js';
 
 /** Singleton — created once, reused everywhere. */
@@ -54,11 +54,13 @@ let _initWarned  = false;
 export async function getSupabaseClient() {
   if (_client) return _client;
 
-  if (!isSupabaseConfigured()) {
+  const { url, anonKey } = await resolveSupabaseCredentials();
+  if (!url || !anonKey) {
     if (!_initWarned) {
       logger.warn(
-        'Supabase is not configured. ' +
-        'Fill in SUPABASE_URL and SUPABASE_ANON_KEY in config/supabase.config.js ' +
+        'Supabase is not configured. Either fill in SUPABASE_URL and ' +
+        'SUPABASE_ANON_KEY in config/supabase.config.js, or run ' +
+        '`npm run generate:env` after creating a .env file (see .env.example) ' +
         'to enable live data. Services will return empty/null results until then.'
       );
       _initWarned = true;
@@ -75,7 +77,7 @@ export async function getSupabaseClient() {
         'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'
       );
 
-      _client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      _client = createClient(url, anonKey, {
         auth: {
           // Persist the session in localStorage so page reloads keep
           // the user signed in without requiring a new sign-in.

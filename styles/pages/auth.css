@@ -1,0 +1,383 @@
+/**
+ * styles/pages/auth.css
+ * ─────────────────────────────────────────────────────────────────
+ * Milestone 3.2 (Supabase Auth Integration). Styles for the four
+ * pages under pages/auth/ (Login, Sign Up, Forgot Password, Reset
+ * Password) and the shared card/field/button pieces they're built
+ * from (components/common/AuthForm.js).
+ *
+ * Extends tokens.css / base.css / reset.css exactly the way
+ * about.css and admin.css already do — same three files linked
+ * first (see styles/README.md), same variables, no new ones
+ * introduced. Deliberately does NOT touch the homepage's own
+ * embedded styles (custom cursor, canvas hero, etc.) — these pages
+ * are a sibling of About/Vault/Search's plainer chrome, not the
+ * homepage's animated showcase; see pages/auth/README.md.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Page shell ───────────────────────────────────────────────── */
+
+.auth-page {
+  min-height: calc(100vh - 90px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px 64px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 36px 32px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.4);
+}
+
+/* ─── Brand + heading ──────────────────────────────────────────── */
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.auth-brand-mark {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+}
+
+.auth-brand-mark svg {
+  width: 100%;
+  height: 100%;
+}
+
+.auth-brand-text {
+  font-family: var(--ff-display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.auth-heading {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.auth-subtitle {
+  color: var(--text2);
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 26px;
+}
+
+.auth-subtitle strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ─── Form + fields ────────────────────────────────────────────── */
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.auth-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text2);
+}
+
+.auth-input-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-field input {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  padding: 11px 13px;
+  font-size: 14.5px;
+  color: var(--text);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.auth-field input::placeholder {
+  color: var(--text3);
+}
+
+.auth-field input:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.auth-field input:focus-visible {
+  outline: none;
+  border-color: var(--teal);
+  background: var(--bg2);
+}
+
+.auth-field input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-field input.has-error {
+  border-color: rgba(226, 67, 74, 0.6);
+}
+
+/* Password show/hide toggle — plain text, not an icon, so it never
+   needs a new SVG asset and stays unambiguous at 12px. */
+.auth-toggle-visibility {
+  position: absolute;
+  right: 6px;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.auth-toggle-visibility:hover,
+.auth-toggle-visibility:focus-visible {
+  color: var(--teal);
+  outline: none;
+}
+
+.auth-field-error {
+  font-size: 12.5px;
+  color: var(--red);
+  display: none;
+}
+
+.auth-field-error.is-visible {
+  display: block;
+}
+
+.auth-hint {
+  font-size: 12.5px;
+  color: var(--text3);
+}
+
+/* ─── Persistent inline banners (errors / success / info) ─────────
+   Deliberately not the toast system (components/common/
+   AppShellChrome.js) — auth failures need to stay on screen until
+   resolved, not fade after a few seconds. Toasts are still used
+   elsewhere on these pages for transient confirmations; see the
+   page controllers. */
+
+.auth-banner {
+  display: none;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin-bottom: 18px;
+  border: 1px solid transparent;
+  border-left-width: 3px;
+}
+
+.auth-banner.is-visible {
+  display: flex;
+}
+
+.auth-banner--error {
+  background: rgba(226, 67, 74, 0.1);
+  border-color: rgba(226, 67, 74, 0.45);
+  border-left-color: var(--red);
+  color: var(--text);
+}
+
+.auth-banner--success {
+  background: rgba(93, 202, 165, 0.1);
+  border-color: rgba(93, 202, 165, 0.45);
+  border-left-color: var(--teal);
+  color: var(--text);
+}
+
+.auth-banner-action {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: inherit;
+}
+
+/* ─── Buttons ──────────────────────────────────────────────────── */
+
+.auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 16px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #060A10;
+  font-family: var(--ff-body);
+  font-weight: 700;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.auth-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.auth-spinner {
+  display: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(6, 10, 16, 0.35);
+  border-top-color: #060A10;
+  border-radius: 50%;
+  animation: auth-spin 0.6s linear infinite;
+}
+
+.auth-submit.is-loading .auth-spinner {
+  display: inline-block;
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-spinner { animation: none; }
+}
+
+.auth-secondary-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--ff-body);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.auth-secondary-btn:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: var(--bg3);
+}
+
+.auth-secondary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ─── Footer links ─────────────────────────────────────────────── */
+
+.auth-footer {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--text2);
+}
+
+.auth-footer a,
+.auth-footer button.auth-link {
+  color: var(--teal);
+  font-weight: 600;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.auth-footer a:hover,
+.auth-footer button.auth-link:hover {
+  text-decoration: underline;
+}
+
+.auth-footer-row + .auth-footer-row {
+  margin-top: 8px;
+}
+
+/* ─── Empty/confirmation state (e.g. "check your email") ─────────
+   Swapped in to replace .auth-form entirely for signup's
+   awaiting-confirmation state and forgot-password's sent state —
+   see pages/auth/*.js. */
+
+.auth-confirm-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 8px 0 4px;
+}
+
+.auth-confirm-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(93, 202, 165, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--teal);
+  font-size: 22px;
+}
+
+.auth-confirm-state p {
+  color: var(--text2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.auth-confirm-state strong {
+  color: var(--text);
+}
+
+/* ─── Small screens ────────────────────────────────────────────── */
+
+@media (max-width: 460px) {
+  .auth-card {
+    padding: 28px 22px;
+    border-radius: 14px;
+  }
+
+  .auth-page {
+    padding: 24px 14px 48px;
+  }
+}

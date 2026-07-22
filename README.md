@@ -589,29 +589,104 @@ Separately: every `.js` file in the project passes a syntax check, every
 `.css` file parses cleanly, and all 56 internal `href`/`src` references
 across all 10 HTML files resolve to a real file on disk.
 
-## Architecture
+## Milestone 3.2 — Supabase Auth Integration
+
+Despite the "3.2" label (this milestone's own brief numbered it that
+way), this landed after everything above and in `database/README.md`
+up through 3.5.1 — the codebase already had a real Supabase Auth
+foundation, a full role/permission system, and an Admin Console; what
+it didn't have was a way for anyone to actually sign in. This
+milestone closed that gap without redesigning anything already built.
+
+**What was genuinely missing, and got added:**
+- `signUp()` and `resendConfirmationEmail()` — the two auth operations
+  that didn't exist yet in `services/auth.service.js`.
+- Four real pages: `/login`, `/signup`, `/forgot-password`,
+  `/reset-password` — see `pages/auth/README.md` for the full
+  breakdown, including why their HTML shells live at the project root
+  rather than nested under `pages/`.
+- The `profiles` database table, and the trigger system that keeps
+  `profiles.role` (admin-editable) and `auth.users.raw_app_meta_data`
+  (the trusted, JWT-embedded value every RLS policy and
+  `permissions.service.js#getUserRole()` actually reads) in sync — see
+  `database/README.md`'s "Profiles & Role Synchronization" section.
+  `services/user.service.js`'s header comment had documented this need
+  since it was written; this milestone is what implements it.
+- `services/core/devAuthBypass.js` — deleted, per its own header's
+  `TODO(auth)`. `layouts/AdminLayout.js` and `services/router.service.js`
+  now run their real guards unconditionally; a signed-out visit to
+  `/admin/*` redirects to `/login?redirect=<path>` (a signed-in visit
+  with the wrong role redirects home instead — a login form would be
+  confusing for someone already authenticated).
+- A real environment-variable path for Supabase credentials
+  (`npm run generate:env`, see "Run locally" above) that respects this
+  project's no-build-step architecture — a dynamic-import fallback in
+  `config/supabase.config.js`, not a bundler.
+
+**Two small pre-existing gaps, unrelated to this milestone's own
+scope, found and fixed while verifying it against a real local
+Postgres:** `is_admin()` — depended on by every RLS policy in this
+project, including this milestone's new ones — had only ever been
+written as a comment in `003_academic_structure.sql`, never actually
+executed by any committed migration; and that file's `CREATE POLICY`
+statements were missing the `DROP POLICY IF EXISTS` guards `006`
+already used, so re-running it (which this README has always claimed
+is safe) actually errored. Both fixed at the source; see
+`database/README.md` for the full explanation.
+
+**Explicit product decisions this milestone preserved, not
+oversights:** Vault and Search remain publicly browsable — that was
+already a deliberate, multi-milestone design choice (see 2.1/2.2
+above), and this milestone's own brief confirmed it should stay that
+way. No route's `requiresAuth` changed except the four new ones
+(all `false` — anyone can reach the sign-in/sign-up forms themselves).
+
+**Testing performed:** every `.js` file in the project — not just the
+ones touched — passes `node --check`; every new/modified file's full
+import graph was resolved in real Node.js (catches bad relative
+paths a syntax check alone would miss); migrations 003–005 and the
+new 007 were run, in strict numeric order, against a real local
+PostgreSQL 16 from an empty database, twice each, with zero errors
+both times; an 8-case functional test suite
+(`scripts/test/01_functional_tests.sql`) exercised signup
+provisioning, a blocked self-promotion attempt, RLS row-visibility for
+both a student and an admin, a legitimate admin-made role change
+(confirmed synced to the JWT claim), the role `CHECK` constraint, and
+a rejected anonymous insert — all passed. What could **not** be
+tested without a real Supabase project and a browser: an actual
+email round-trip, a live click-through of the rendered forms, or
+migration 006 (needs Supabase's own built-in `storage` schema, which
+a local stub can't faithfully replicate — unrelated to this
+milestone's changes).
 
 ```
 che-vault/
-├── index.html
+├── index.html                       ← Sign in link wired (3.2); session-aware nav script added
+├── login/                           ← NEW (3.2): /login static shell
+├── signup/                          ← NEW (3.2): /signup static shell
+├── forgot-password/                 ← NEW (3.2): /forgot-password static shell
+├── reset-password/                  ← NEW (3.2): /reset-password static shell
+├── scripts/                         ← NEW (3.2): generate-supabase-local-config.mjs + dev-only DB test scripts
 ├── config/
 │   ├── app.config.js
-│   ├── routes.config.js
+│   ├── routes.config.js             ← LOGIN/SIGNUP/FORGOT_PASSWORD/RESET_PASSWORD added (3.2)
 │   ├── roles.config.js
-│   ├── supabase.config.js          ← AUTH_REDIRECT_URLS added
+│   ├── supabase.config.js          ← AUTH_REDIRECT_URLS added; resolveSupabaseCredentials() added (3.2)
+│   ├── supabase.config.local.js    ← gitignored, generated by `npm run generate:env` (3.2) — not committed
 │   ├── storage.config.js           ← NEW (3.4B): academic resources bucket, allow-list, limits
 │   └── index.js
 ├── services/
 │   ├── core/
 │   │   ├── apiClient.js
-│   │   ├── supabaseClient.js       ← flowType: 'pkce' added
+│   │   ├── supabaseClient.js       ← flowType: 'pkce' added; now resolves credentials async (3.2)
 │   │   ├── authErrors.js           ← NEW: error code map & getAuthErrorMessage
 │   │   ├── fileValidation.js       ← NEW (3.4B): centralised file validation
 │   │   └── storagePaths.js         ← NEW (3.4B): pure storage path builder/parser
-│   ├── auth.service.js             ← getSession(), initAuth(), signIn() improved
+│   │   (devAuthBypass.js REMOVED (3.2) — real auth now backs every guard it used to short-circuit)
+│   ├── auth.service.js             ← signUp(), resendConfirmationEmail() added (3.2)
 │   ├── permissions.service.js
 │   ├── resource.service.js
-│   ├── router.service.js
+│   ├── router.service.js           ← dev-bypass branch removed; blocked nav now toasts + redirects (3.2)
 │   ├── search.service.js
 │   ├── stats.service.js
 │   ├── storage.service.js          ← REWRITTEN (3.4B): see services/STORAGE_ARCHITECTURE.md
@@ -620,25 +695,32 @@ che-vault/
 │   ├── STORAGE_ARCHITECTURE.md     ← NEW (3.4B)
 │   └── index.js                    ← updated exports
 ├── database/
+│   ├── README.md                    ← Profiles & Role Sync section added; is_admin() fix documented (3.2)
 │   └── migrations/
-│       ├── 003_academic_structure.sql
+│       ├── 003_academic_structure.sql    ← is_admin() materialized for real; policies made idempotent (3.2)
 │       ├── 004_subjects_refinement.sql
 │       ├── 005_resource_architecture.sql
-│       └── 006_storage_architecture.sql  ← NEW (3.4B): storage bucket + RLS
+│       ├── 006_storage_architecture.sql  ← NEW (3.4B): storage bucket + RLS
+│       └── 007_profiles_and_role_sync.sql ← NEW (3.2): profiles table + signup/role-sync triggers
 ├── pages/
 │   ├── admin/                       ← NEW (3.5.1): /admin/* sub-page controllers
 │   ├── admin-dashboard/
+│   ├── auth/                        ← NEW (3.2): Login/Signup/ForgotPassword/ResetPassword controllers
 │   ├── common/
 │   ├── home/
 │   ├── search/
 │   └── vault/
 ├── layouts/                         ← NEW (3.5.1): AdminLayout.js (sidebar+topbar+guard)
+│                                        (3.2): guard is now real — dev bypass removed
 ├── admin/                           ← NEW (3.5.1): routable /admin/* static shells
 ├── components/
+│   ├── common/
+│   │   └── AuthForm.js              ← NEW (3.2): shared field/banner/button pieces for the 4 auth pages
 │   └── dashboard/                   ← NEW (3.5.1): Sidebar, Topbar, StatCard, PlaceholderPanel
 ├── styles/
 │   └── pages/
-│       └── admin.css                ← NEW (3.5.1): Admin Console shared styles
+│       ├── admin.css                ← NEW (3.5.1): Admin Console shared styles
+│       └── auth.css                 ← NEW (3.2): shared styles for the 4 auth pages
 ├── assets/
 └── utils/
 ```
@@ -646,9 +728,15 @@ che-vault/
 ## Run locally
 
 ```bash
+cp .env.example .env    # once — then fill in your Supabase project values
+npm run generate:env    # writes config/supabase.config.local.js (gitignored)
+
 npm start
-# serves on http://localhost:5500 via `serve`
+# serves on http://localhost:5500 via `serve` — generate:env re-runs
+# automatically first (see package.json's "prestart")
 
 npm run start:python
 # serves on http://localhost:5500 via Python
 ```
+
+Skipping the first two steps is fine — the app runs with Supabase features disabled until it's configured either this way or via Option A (config/supabase.config.js's own header comment).

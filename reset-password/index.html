@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reset Password · ChE Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@300;400;500&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/reset.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/pages/auth.css">
+</head>
+<body>
+<!-- Milestone 3.2 — see pages/auth/README.md; same "outside the
+     rootId cluster" reasoning as login/index.html's back link. This
+     page is also the one config/supabase.config.js#AUTH_REDIRECT_URLS
+     points a password-reset email at directly — it has to work as a
+     cold, direct load with no prior client-side navigation, which is
+     exactly what this static shell + fresh module evaluation gives it,
+     same as every other route in this project. -->
+<a href="/" class="back-to-vault">
+  <span aria-hidden="true">←</span> Home
+</a>
+<div id="auth-app">
+  <p>Loading…</p>
+</div>
+<script type="module">
+  import { ResetPasswordPage } from '/pages/auth/ResetPasswordPage.js';
+  import { router } from '/services/router.service.js';
+
+  const root = document.getElementById('auth-app');
+  const page = new ResetPasswordPage();
+  page.mount(root);
+
+  router.setActivePage(page, root);
+  router.init();
+
+  window.addEventListener('beforeunload', () => page.unmount(root));
+</script>
+</body>
+</html>

@@ -48,13 +48,17 @@
  *      Map, and the components/common/AppShellChrome.js /
  *      services/navigationState.service.js integrations below, which
  *      exist for exactly those.
- *   3. _canActivate() now consults services/core/devAuthBypass.js —
- *      see that file's header for why: without it, this milestone's
- *      own new "click a Sidebar link, swap client-side" behaviour
- *      would have silently failed for every cross-section Admin
- *      Console navigation in exactly the environment this project
- *      ships in (Supabase left unconfigured), since this guard
- *      predates the bypass and never knew about it.
+ *   3. _canActivate() now returns false and _render() redirects away
+ *      (with a toast explaining why) instead of just logging a warning
+ *      and silently going nowhere — needed once real auth (Milestone
+ *      3.2) meant this guard could actually fire mid-session (e.g. a
+ *      Sidebar click after the session expired), not just at initial
+ *      page load. Milestone 3.2 live-test, Issue 2: this now splits by
+ *      *why* it was blocked rather than sending every case to "/login"
+ *      — no user at all still means "/login" ("your session has
+ *      expired"), but a signed-in user the route just doesn't admit
+ *      (e.g. a downgraded Admin) goes to Vault instead, with a message
+ *      that doesn't wrongly claim their session expired.
  *
  * Route protection: _canActivate() below delegates to
  * services/permissions.service.js#canAccessRoute(), which reads each
@@ -76,12 +80,11 @@
  * ─────────────────────────────────────────────────────────────────
  */
 
-import { ROUTE_LIST, getRouteByPath } from '../config/routes.config.js';
+import { ROUTES, ROUTE_LIST, getRouteByPath } from '../config/routes.config.js';
 import { getCurrentUser } from './auth.service.js';
 import { canAccessRoute } from './permissions.service.js';
 import { saveLastRoute } from './navigationState.service.js';
 import { ensureAppShellChrome, playContentEnterTransition } from '../components/common/AppShellChrome.js';
-import { DEV_BYPASS_AUTH } from './core/devAuthBypass.js';
 import { logger } from '../utils/logger.js';
 
 export class Router {
@@ -204,7 +207,33 @@ export class Router {
     }
 
     if (!(await this._canActivate(route))) {
-      logger.warn(`Navigation to "${route.title}" was blocked — authentication required.`);
+      // Distinct from AdminLayout.js's own guard on the *initial* load
+      // of an admin page (a hard refresh / direct link): this is the
+      // *client-side* case — the Sidebar link the user just clicked
+      // sits on a page that already rendered. Two different reasons
+      // land here, and they're not the same problem:
+      //   - no user at all: their session was valid a moment ago and
+      //     has since expired or been revoked.
+      //   - a user, just not one this route admits: e.g. an Admin's
+      //     role got downgraded/revoked mid-session while they were
+      //     already browsing between two admin pages. Not a session
+      //     problem, so it shouldn't say "expired" — and Milestone 3.2
+      //     live-test Issue 2's fix applies the same way here as it
+      //     does to AdminLayout.js's initial-load guard: send them to
+      //     Vault, not Home, and say so accurately.
+      // Going nowhere silently would leave them on a stale page with
+      // no explanation, so both cases still get a toast + redirect —
+      // just the right message and destination for which one it was.
+      const user = await getCurrentUser();
+      if (user) {
+        logger.warn(`Navigation to "${route.title}" was blocked — insufficient permissions.`);
+        this._chrome?.notify("You don't have access to that page.", { type: 'error' });
+        window.location.href = ROUTES.VAULT.historyPath || ROUTES.VAULT.path;
+      } else {
+        logger.warn(`Navigation to "${route.title}" was blocked — authentication required.`);
+        this._chrome?.notify('Your session has expired — please sign in again.', { type: 'error' });
+        window.location.href = `/login?redirect=${encodeURIComponent(route.historyPath || route.path)}`;
+      }
       return false;
     }
 
@@ -313,19 +342,6 @@ export class Router {
 
   async _canActivate(route) {
     if (!route.requiresAuth) return true;
-
-    // TODO(auth): remove this branch (and the DEV_BYPASS_AUTH import
-    // above) along with services/core/devAuthBypass.js once real
-    // authentication exists — see that file's header. Mirrors
-    // layouts/AdminLayout.js's own guard exactly, so a client-side
-    // navigation between two already-open Admin Console pages agrees
-    // with the initial full-page load of either one, instead of the
-    // initial load being bypassed for local dev while every
-    // subsequent in-console navigation silently blocks (see
-    // services/core/devAuthBypass.js's header for how that split was
-    // caught while building this milestone).
-    if (DEV_BYPASS_AUTH) return true;
-
     const user = await getCurrentUser();
     return canAccessRoute(user, route);
   }

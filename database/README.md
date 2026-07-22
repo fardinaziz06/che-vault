@@ -21,6 +21,7 @@ SQL migration files for ChE Vault, in execution order.
 | `004_subjects_refinement.sql` | Refines the `subjects` table: changes `credits` to `NUMERIC(3,1)` for decimal support; adds optional `subject_code` TEXT column; creates `subject_course_type` ENUM and adds `course_type` column defaulting to `'Theory'`. |
 | `005_resource_architecture.sql` | Resource Database Architecture. Creates `categories` (fixed, pre-seeded with the 6 system categories — no add/remove capability) and `resources` (the academic files). Every resource belongs to exactly one category and one subject by FK; semester and academic year are transitively guaranteed via the existing `subjects → semesters → academic_years` chain. Archive is a flag (`is_archive` / `archive_year`), not a category. Adds FKs, CHECK constraints, indexes, RLS, and an `updated_at` trigger. Also adds an optional read-only `resources_with_context` view. No UI or upload logic included. |
 | `006_storage_architecture.sql` | Storage Architecture for Academic Resources (Milestone 3.4B). Creates/configures the `resources` Supabase **Storage bucket** (the file store the `resources` table's `storage_path` column points into) and adds the `is_super_admin()` helper. Defines Row Level Security on `storage.objects`: public read, Admin upload/replace/delete scoped to the `resources` bucket, Super Admin full access to every bucket. No table schema changes — DML/policy-only. See `services/STORAGE_ARCHITECTURE.md` for the companion JS Storage Service. |
+| `007_profiles_and_role_sync.sql` | User Profiles & Role Synchronization (Milestone 3.2 — Supabase Auth Integration). Creates the `profiles` table (display name, role, avatar), the `handle_new_user()` trigger that auto-provisions a profile row on every signup, `protect_profile_role()` (blocks a non-admin from changing their own role), and `sync_role_to_app_metadata()` (mirrors an admin's role change into the JWT). Also **materializes `is_admin()` for real** in `003_academic_structure.sql` — see the note under Milestone 3.3 below — and backports `006`'s `DROP POLICY IF EXISTS` idempotency pattern onto `003`'s policies. |
 
 ---
 
@@ -76,8 +77,8 @@ All three tables follow the same policy pattern:
 | UPDATE    | Admin / Super Admin |
 | DELETE    | Admin / Super Admin |
 
-The `is_admin()` helper function is used by the RLS policies.
-Make sure it exists in your Supabase project:
+The `is_admin()` helper function is used by every RLS policy in this
+project, including `005`, `006`, and `007`'s:
 
 ```sql
 CREATE OR REPLACE FUNCTION is_admin()
@@ -85,6 +86,22 @@ RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
   SELECT (auth.jwt() -> 'app_metadata' ->> 'role') IN ('admin', 'super_admin')
 $$;
 ```
+
+> **Fixed in Milestone 3.2:** this function was previously documented
+> here as "make sure it exists" — i.e. only ever written as a *comment*
+> in `003_academic_structure.sql`, never as an executed statement. A
+> fresh project applying `003` from an empty database had no file that
+> actually created it. `007_profiles_and_role_sync.sql` added three
+> more dependents (two RLS policies + one trigger) and made that gap
+> worth closing at the source, so `003_academic_structure.sql` now
+> contains a real, executed `CREATE OR REPLACE FUNCTION is_admin()` —
+> the snippet above is no longer just documentation. `003`'s
+> `CREATE POLICY` statements were also missing the `DROP POLICY IF
+> EXISTS` guards `006` already used, so re-running `003` (which this
+> file has always claimed is safe) actually errored on a second run;
+> that's fixed too. Both fixes were found by actually applying every
+> migration to a real local Postgres while verifying `007` — see
+> `scripts/test/`.
 
 ---
 
@@ -182,3 +199,68 @@ Public SELECT mirrors the existing `resources_select_public` policy on the `reso
 ### Keeping storage in sync with the `resources` table
 
 `services/storage.service.js#syncResourceRecord()` performs a narrow, whitelisted `UPDATE` against only the storage-tracking columns of `resources` (`storage_path`, `file_name`, `file_type`, `file_size`, `is_archive`, `archive_year`) after a successful upload / replace / archive / restore. It never touches `title`, `description`, `category_id`, `subject_id`, or `uploaded_by`, and never alters the table's structure — it relies entirely on the admin-write RLS policy `resources_update_admin` already defined in migration 005. `resource.service.js` itself remains unmodified, consistent with the "Known follow-up" note above.
+
+---
+
+## Profiles & Role Synchronization (Milestone 3.2)
+
+`007_profiles_and_role_sync.sql` is the database half of the Supabase Auth Integration milestone — the JS half is `services/auth.service.js` (`signUp`, `signIn`, `resendConfirmationEmail`, …) and the four pages under `pages/auth/`. It formalizes the `profiles` table `services/user.service.js` was already written against, and answers the question that file's header comment left open: how `profiles.role` and the JWT's `app_metadata.role` stay in sync.
+
+### Schema
+
+```
+profiles                                (1:1 with auth.users)
+  id            UUID  PK  FK → auth.users(id)  ON DELETE CASCADE
+  display_name  TEXT      nullable; seeded from signup's raw_user_meta_data.full_name
+  role          TEXT      CHECK ('student' | 'admin' | 'super_admin')  DEFAULT 'student'
+  avatar_url    TEXT      nullable
+  created_at    TIMESTAMPTZ
+  updated_at    TIMESTAMPTZ
+```
+
+### Why the same role lives in two places
+
+| Copy | Where | Who can write it | What reads it |
+|---|---|---|---|
+| Editable | `profiles.role` | An admin, via the ordinary API (`services/user.service.js#setUserRole()`) | A future admin "User Management" screen |
+| Trusted | `auth.users.raw_app_meta_data ->> 'role'` | Nothing client-side, ever — only the `SECURITY DEFINER` trigger functions below | Every RLS policy (`is_admin()` / `is_super_admin()`) and `services/permissions.service.js#getUserRole()` |
+
+A user can never write their own `app_metadata` directly — that requires the service-role key or a `SECURITY DEFINER` database function, never the anon/authenticated API. `profiles.role`, by contrast, sits behind ordinary RLS and would be self-editable without the trigger in the next section.
+
+### Triggers
+
+| Trigger | Fires on | Function | Purpose |
+|---|---|---|---|
+| `on_auth_user_created` | `AFTER INSERT ON auth.users` | `handle_new_user()` | Auto-creates the `profiles` row (`role = 'student'`) and seeds `app_metadata.role = 'student'`, so a fresh signup is never missing either copy. `SECURITY DEFINER` — writing `auth.users` requires it. |
+| `trg_protect_profile_role` | `BEFORE UPDATE ON profiles` | `protect_profile_role()` | Silently reverts `role` to its previous value if the person making the change isn't already an admin — blocks self-promotion through a direct `profiles` update. Ordinary privilege, no `SECURITY DEFINER` needed. |
+| `trg_sync_role_to_app_metadata` | `AFTER UPDATE OF role ON profiles` | `sync_role_to_app_metadata()` | Mirrors a legitimate (admin-made) role change into `auth.users.raw_app_meta_data`. `SECURITY DEFINER` for the same reason as `handle_new_user()`. |
+| `trg_profiles_updated_at` | `BEFORE UPDATE ON profiles` | `set_updated_at()` (reused from `003`, not redefined) | Same pattern as every other table in this project. |
+
+The current session's JWT is not retroactively rewritten by the sync trigger — a role change takes effect the next time that user's token refreshes or they sign in again, same as any JWT claim.
+
+### Row Level Security
+
+| Operation | Allowed for |
+|-----------|-------------|
+| SELECT | Own row, or admin (any row) |
+| UPDATE | Own row (role changes silently blocked unless admin — see trigger table above), or admin (any row, any column) |
+| INSERT | **Nobody, via the client API.** The only path that creates a row is `handle_new_user()`, which is `SECURITY DEFINER` and bypasses RLS entirely. |
+| DELETE | **Nobody, via the client API.** `auth.users`' `ON DELETE CASCADE` removes the row automatically if the account itself is deleted via the Admin API. |
+
+### Verified against a real Postgres instance
+
+Every statement in `007` — table, indexes, all four triggers, all three policies — was run against a real local PostgreSQL 16 (with a minimal stand-in `auth` schema: `auth.users`, `auth.uid()`, `auth.jwt()`), twice in a row, with zero errors both times. A functional test suite then exercised: signup provisioning, a non-admin's self-promotion attempt (blocked, other fields still saved), row-visibility RLS for both a student and an admin, a legitimate admin-made role change (confirmed synced into `app_metadata`), the `role` `CHECK` constraint, and an anonymous `INSERT` attempt (rejected). All passed. See `scripts/test/00_stub_supabase_auth.sql` and `scripts/test/01_functional_tests.sql` — dev-only scripts, never run against a real Supabase project (they create a fake `auth` schema that would collide with the real one).
+
+### Bootstrapping the first admin
+
+`profiles_update_admin` requires an *existing* admin to promote anyone else — by design, there is no self-serve path to the admin role. The very first admin on a new project has to be set once, out of band, via the Supabase Dashboard (Authentication → Users → select the user → edit **App Metadata** → `{"role": "admin"}`) or the SQL Editor:
+
+```sql
+update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}'::jsonb
+where email = 'the-first-admin@example.com';
+
+update profiles set role = 'admin'
+where id = (select id from auth.users where email = 'the-first-admin@example.com');
+```
+
+After that, every subsequent promotion can go through the ordinary admin UI / `setUserRole()` — the trigger keeps both copies in sync from then on.

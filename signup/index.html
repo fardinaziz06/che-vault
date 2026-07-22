@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign Up · ChE Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@300;400;500&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/reset.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/pages/auth.css">
+</head>
+<body>
+<!-- Milestone 3.2 — see pages/auth/README.md; same "outside the
+     rootId cluster" reasoning as login/index.html's back link. -->
+<a href="/" class="back-to-vault">
+  <span aria-hidden="true">←</span> Home
+</a>
+<div id="auth-app">
+  <p>Loading sign up…</p>
+</div>
+<script type="module">
+  import { SignupPage } from '/pages/auth/SignupPage.js';
+  import { router } from '/services/router.service.js';
+
+  const root = document.getElementById('auth-app');
+  const page = new SignupPage();
+  page.mount(root);
+
+  router.setActivePage(page, root);
+  router.init();
+
+  window.addEventListener('beforeunload', () => page.unmount(root));
+</script>
+</body>
+</html>
