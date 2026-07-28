@@ -1,77 +1,70 @@
 /**
  * components/dashboard/UploadResourceDialog.js
  * ─────────────────────────────────────────────────────────────────
- * "Upload Resource" dialog — Phase 4.2 (Resource Upload System).
- * Opened from components/dashboard/ResourcesPage.js's hub header and
- * components/dashboard/ResourceCategoryPage.js's detail header (both
- * via an `onUpload` callback prop, mirroring `onSelectCategory`); see
- * pages/admin/AdminResourcesPage.js, the controller that owns this
- * dialog's lifecycle, resolves the Academic Year / Semester / Category
- * option lists, and — on a validated submit — calls
- * services/resourceManager.service.js#createResource() (the mock,
- * in-memory Resource Manager service from Phase 4.1) and refreshes
- * whichever panel is on screen so the new resource shows up right
- * away. No backend, no cloud storage, no Supabase — see that file's
- * own header for the full mock-upload flow.
+ * "Upload Resource" dialog. Opened from components/dashboard/
+ * ResourcesPage.js's hub header and ResourceCategoryPage.js's detail
+ * header (both via an `onUpload` callback prop, mirroring
+ * `onSelectCategory`); see pages/admin/AdminResourcesPage.js, the
+ * controller that owns this dialog's lifecycle, resolves the real
+ * Academic Year -> Semester -> Subject tree and Category list, and —
+ * on a validated submit — uploads the file via
+ * services/storage.service.js#uploadResourceFile() and then creates
+ * the resource row via services/resource.service.js#createResource(),
+ * refreshing whichever panel is on screen so the new resource shows
+ * up right away.
  *
- * Seven fields, per the Phase 4.2 spec: Resource Title, Description,
- * Academic Year, Semester, Subject, Category, and a File Picker with
- * drag & drop. Unlike components/dashboard/AddSemesterDialog.js /
- * AddSubjectDialog.js (which pass raw, unvalidated values straight
- * through — "no validation" by design at their milestone), this
- * dialog DOES validate on submit: Title, Category, Subject, and File
- * are required, and the file's extension must be one of
- * SUPPORTED_RESOURCE_EXTENSIONS below. A failed check shows a short,
- * friendly message under the offending field (plus a red outline) and
- * keeps the dialog open — it does not close or call `onSubmit` until
- * every check passes. "Cancel", the backdrop, and Escape all close
- * without validating or calling `onSubmit`, same as every dialog in
- * this directory.
+ * Milestone 3.3: Subject is now a real, dependent `<select>`
+ * (Academic Year -> Semester -> Subject, each narrowing the next),
+ * not free text — the caller passes the whole nested tree once
+ * (`academicStructure`, from
+ * academic.service.js#getFullAcademicStructure() — one query, no
+ * further network calls as the three selects cascade against
+ * already-fetched data) and this file does the cascading locally.
+ * Category is now backed by real category UUIDs
+ * (services/resource.service.js#getCategories()), not display labels.
+ * Both changes replace what were, before this milestone, a free-text
+ * Subject field and a label-only Category select over a fixed mock
+ * vocabulary.
  *
- * Academic Year and Semester options are resolved by
- * AdminResourcesPage.js from config/academic.config.js's
- * ACADEMIC_STRUCTURE (pure static programme metadata, no network
- * call) and passed in as plain label arrays — same shape as
- * AddSemesterDialog.js's own hardcoded Academic Year list, just
- * sourced from real programme data instead of a placeholder one. This
- * file itself only imports utils/dom.js, utils/validators.js, and
- * utils/formatters.js — all generic, content-agnostic helpers — never
- * config/*.js, models/*.js, or services/*.service.js directly,
- * keeping it content-agnostic like every other file in this
- * directory (see components/dashboard/README.md). Subject has no
- * equivalent static list to draw from — config/academic.config.js's
- * own header says individual subjects "live in Supabase and are
- * managed through the Vault Console at runtime" — so it's a plain
- * text field here rather than a dropdown; nothing in this mock phase
- * needs to match it against a real subjects table yet.
+ * Six required fields: Resource Title, Academic Year, Semester,
+ * Subject, Category, and a File Picker with drag & drop (Description
+ * stays optional). A failed check shows a short, friendly message
+ * under the offending field (plus a red outline) and keeps the dialog
+ * open — it does not close or call `onSubmit` until every check
+ * passes. "Cancel", the backdrop, and Escape all close without
+ * validating or calling `onSubmit`, same as every dialog in this
+ * directory.
+ *
+ * This file still imports no config/*.js, models/*.js, or
+ * services/*.service.js directly — content-agnostic, like every other
+ * file in this directory (see components/dashboard/README.md).
+ * `allowedExtensions`/`allowedExtensionsDisplay` (new, both optional)
+ * are threaded down from AdminResourcesPage.js, which resolves them
+ * from config/storage.config.js#ALLOWED_RESOURCE_EXTENSIONS — the
+ * single canonical file-type list as of this milestone's §2.3
+ * consolidation — the same "controller resolves it, this file just
+ * renders it" pattern already used for Academic Year/Semester/Subject/
+ * Category. SUPPORTED_RESOURCE_EXTENSIONS below is now that same
+ * canonical 11-item list too, kept only as the default when a caller
+ * omits the prop.
  *
  * Styling is inline, copied from AddSubjectDialog.js / AddSemesterDialog.js
  * (identical overlay/dialog/title/field/footer/button recipes — same
  * reasoning as those files: see AddSemesterDialog.js's own header) so
  * this dialog is visually consistent with the Academic Manager's own
- * Add dialogs, per this phase's spec ("Reuse existing dialogs...
- * Maintain consistency with the Academic Manager"). The handful of
- * new recipes added here — textarea, the drag & drop zone, inline
- * field-error text — reuse the same design tokens (var(--surface),
- * var(--bg3), var(--border2), var(--teal), var(--red), 8-10px control
- * radius) rather than inventing a new visual language.
+ * Add dialogs. The handful of extra recipes here — textarea, the drag
+ * & drop zone, inline field-error text — reuse the same design tokens
+ * (var(--surface), var(--bg3), var(--border2), var(--teal), var(--red),
+ * 8-10px control radius) rather than inventing a new visual language.
  *
  * File-type checking is extension-based via
  * utils/validators.js#isAllowedFileType (not File#type/MIME
- * sniffing) — the same reasoning config/storage.config.js already
- * documents for its own (different, Supabase-oriented) allow-list:
- * browsers are inconsistent about populating File#type for office
- * documents. SUPPORTED_RESOURCE_EXTENSIONS below is deliberately its
- * own list rather than reused from config/storage.config.js
- * (ALLOWED_RESOURCE_EXTENSIONS — narrower, no doc/ppt) or
- * config/app.config.js (APP_CONFIG.allowedUploadExtensions — also
- * allows xls/xlsx, which this phase's spec doesn't) — see the
- * constant's own comment below.
+ * sniffing) — browsers are inconsistent about populating File#type
+ * for office documents.
  *
- * Mock only: nothing here reads a file's bytes, uploads anything, or
- * talks to a backend. The selected File object is handed to
- * `onSubmit` only so the caller can read its name/size/extension for
- * the mock Resource record.
+ * The selected File object is handed to `onSubmit` so the caller can
+ * pass it straight to storage.service.js#uploadResourceFile(); this
+ * file itself never reads the file's bytes or uploads anything.
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -80,25 +73,26 @@ import { isNonEmptyString, isAllowedFileType } from '../../utils/validators.js';
 import { formatFileSize, truncate } from '../../utils/formatters.js';
 
 /**
- * Extensions accepted by the mock Resource Upload System, per the
- * Phase 4.2 spec ("Supported file types — PDF, DOC, DOCX, PPT, PPTX,
- * JPG, PNG, ZIP"). 'jpeg' is accepted alongside 'jpg' since they're
- * the same format under a different spelling; everything else matches
- * the spec's list exactly.
+ * Default file-type allow-list, used only when a caller doesn't pass
+ * `allowedExtensions` — see this file's header. Kept in sync with
+ * config/storage.config.js#ALLOWED_RESOURCE_EXTENSIONS (the real,
+ * canonical list) as of Milestone 3.3's §2.3 consolidation; previously
+ * its own narrower, independently-hardcoded 9-item list (no xls/xlsx).
  * @readonly
  */
 export const SUPPORTED_RESOURCE_EXTENSIONS = Object.freeze([
-  'pdf', 'doc', 'docx', 'ppt', 'pptx', 'jpg', 'jpeg', 'png', 'zip',
+  'pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'zip', 'jpg', 'jpeg', 'png',
 ]);
 
-/** Friendly, spec-worded list for the hint text and the "unsupported type" message. */
-const SUPPORTED_TYPES_DISPLAY = 'PDF, DOC, DOCX, PPT, PPTX, JPG, PNG, or ZIP';
+/** Friendly, default list for the hint text and the "unsupported type" message — overridden by `allowedExtensionsDisplay` when a caller passes one. */
+const DEFAULT_TYPES_DISPLAY = 'PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, JPG, PNG, or ZIP';
 
 /** Small per-extension icon for the selected-file preview row. */
 const FILE_TYPE_ICONS = Object.freeze({
   pdf: '📕',
   doc: '📝', docx: '📝',
   ppt: '📊', pptx: '📊',
+  xls: '📈', xlsx: '📈',
   jpg: '🖼️', jpeg: '🖼️', png: '🖼️',
   zip: '🗜️',
 });
@@ -278,8 +272,10 @@ function createSelectField({ id, label, options, placeholder, withError = false 
   if (placeholder) {
     select.appendChild(createElement('option', { attrs: { value: '', disabled: '' }, text: placeholder }));
   }
-  options.forEach((optionLabel) => {
-    select.appendChild(createElement('option', { attrs: { value: optionLabel }, text: optionLabel }));
+  options.forEach((option) => {
+    const value = typeof option === 'string' ? option : option.value;
+    const label = typeof option === 'string' ? option : option.label;
+    select.appendChild(createElement('option', { attrs: { value }, text: label }));
   });
   if (placeholder) select.value = ''; // belt-and-braces: guarantees the placeholder starts selected
 
@@ -313,15 +309,35 @@ function createSelectField({ id, label, options, placeholder, withError = false 
 }
 
 /**
+ * Replaces a dependent select's options in place (Semester options
+ * when Academic Year changes; Subject options when Semester changes)
+ * — used only by the Academic Year -> Semester -> Subject cascade
+ * below. Always re-adds `placeholder` as option 0 (unlike
+ * ResourceToolbar.js's own setSelectOptions(), this cascade always
+ * wants an explicit "nothing chosen yet yet" state after a parent
+ * changes, never a carried-over selection from the previous parent).
+ */
+function repopulateSelect(select, options, placeholder) {
+  removeChildren(select);
+  select.appendChild(createElement('option', { attrs: { value: '', disabled: '' }, text: placeholder }));
+  options.forEach((option) => {
+    select.appendChild(createElement('option', { attrs: { value: option.value }, text: option.label }));
+  });
+  select.value = '';
+  select.disabled = options.length === 0;
+}
+
+/**
  * @param {{
- *   categoryOptions?: string[],
- *   academicYearOptions?: string[],
- *   semesterOptions?: string[],
- *   presetCategory?: string,
+ *   categoryOptions?: { value: string, label: string, slug?: string }[],
+ *   academicStructure?: object[],
+ *     // AcademicYear[] as returned by
+ *     // academic.service.js#getFullAcademicStructure(): each year
+ *     // carries `semesters`, each semester carries `subjects`.
+ *   presetCategorySlug?: string,
  *   onCancel?: () => void,
  *   onSubmit?: (values: {
- *     title: string, description: string, academicYear: string,
- *     semester: string, subject: string, category: string,
+ *     title: string, description: string, subjectId: string, categoryId: string,
  *     file: File, fileType: string, fileSize: number,
  *   }) => void,
  * }} props
@@ -333,9 +349,10 @@ function createSelectField({ id, label, options, placeholder, withError = false 
  */
 export function createUploadResourceDialog({
   categoryOptions = [],
-  academicYearOptions = [],
-  semesterOptions = [],
-  presetCategory,
+  academicStructure = [],
+  presetCategorySlug,
+  allowedExtensions = SUPPORTED_RESOURCE_EXTENSIONS,
+  allowedExtensionsDisplay = DEFAULT_TYPES_DISPLAY,
   onCancel,
   onSubmit,
 } = {}) {
@@ -386,7 +403,7 @@ export function createUploadResourceDialog({
   dialog.appendChild(createElement('h3', { attrs: { id: titleId, style: TITLE_STYLE }, text: 'Upload Resource' }));
 
   // ── Fields: Resource Title / Description / Academic Year / Semester
-  // ── / Subject / Category / File — in the Phase 4.2 spec's order. ──
+  // ── / Subject / Category / File. ──
   const fieldsWrap = createElement('div', { classNames: ['upload-resource-fields'], attrs: { style: FIELDS_WRAP_STYLE } });
 
   const titleField = createTextField({
@@ -403,34 +420,71 @@ export function createUploadResourceDialog({
   });
   fieldsWrap.appendChild(descriptionField.field);
 
-  // Real programme data (config/academic.config.js#ACADEMIC_STRUCTURE,
-  // resolved into plain label arrays by AdminResourcesPage.js), not a
-  // hardcoded placeholder list — see this file's own header. No
-  // required-validation on this field, same as AddSemesterDialog.js's
-  // own Academic Year field.
+  // ── Academic Year -> Semester -> Subject: a real, cascading
+  // ── dependent-select chain over `academicStructure` (already fully
+  // ── fetched by the caller — see this file's header). Year and
+  // ── Semester default to their first real option (same convention
+  // ── AddSemesterDialog.js/AddSubjectDialog.js already use for their
+  // ── own Academic Year/Semester fields); Subject — a real, required,
+  // ── validated select as of this milestone — follows the same
+  // ── "default to the first real option" convention rather than
+  // ── forcing an extra click through a placeholder, since a valid
+  // ── (year, semester) pair always determines at least a candidate
+  // ── subject list.
   const academicYearField = createSelectField({
     id: `upload-resource-academic-year-${dialogSeq}`,
     label: 'Academic Year',
-    options: academicYearOptions,
+    options: academicStructure.map((year) => ({ value: year.id, label: year.label })),
   });
   fieldsWrap.appendChild(academicYearField.field);
 
   const semesterField = createSelectField({
     id: `upload-resource-semester-${dialogSeq}`,
     label: 'Semester',
-    options: semesterOptions,
+    options: [],
   });
   fieldsWrap.appendChild(semesterField.field);
 
-  // Free text, not a dropdown — see this file's own header for why
-  // (no safe static subject list exists yet; subjects live in
-  // Supabase per config/academic.config.js's own header).
-  const subjectField = createTextField({
+  const subjectField = createSelectField({
     id: `upload-resource-subject-${dialogSeq}`,
     label: 'Subject',
-    placeholder: 'e.g. Fluid Mechanics',
+    options: [],
+    placeholder: 'No subjects for this semester',
+    withError: true,
   });
   fieldsWrap.appendChild(subjectField.field);
+
+  function subjectLabel(subject) {
+    return subject.subject_code ? `${subject.subject_code} — ${subject.name}` : subject.name;
+  }
+
+  /** Repopulates Subject from the given semester's active subjects, auto-selecting the first. */
+  function loadSubjectsForSemester(semester) {
+    const activeSubjects = (semester?.subjects ?? []).filter((subject) => subject.is_active);
+    repopulateSelect(subjectField.control, activeSubjects.map((s) => ({ value: s.id, label: subjectLabel(s) })), 'No subjects for this semester');
+    if (activeSubjects.length > 0) subjectField.control.value = activeSubjects[0].id;
+  }
+
+  /** Repopulates Semester from the given year's semesters, auto-selecting the first, then cascades into Subject. */
+  function loadSemestersForYear(year) {
+    const semesters = year?.semesters ?? [];
+    repopulateSelect(semesterField.control, semesters.map((s) => ({ value: s.id, label: s.label })), 'No semesters for this year');
+    semesterField.control.disabled = semesters.length === 0;
+    if (semesters.length > 0) semesterField.control.value = semesters[0].id;
+    loadSubjectsForSemester(semesters[0]);
+  }
+
+  loadSemestersForYear(academicStructure[0]);
+
+  academicYearField.control.addEventListener('change', () => {
+    const year = academicStructure.find((y) => y.id === academicYearField.control.value);
+    loadSemestersForYear(year);
+  });
+  semesterField.control.addEventListener('change', () => {
+    const year = academicStructure.find((y) => y.id === academicYearField.control.value);
+    const semester = year?.semesters?.find((s) => s.id === semesterField.control.value);
+    loadSubjectsForSemester(semester);
+  });
 
   const categoryField = createSelectField({
     id: `upload-resource-category-${dialogSeq}`,
@@ -439,8 +493,9 @@ export function createUploadResourceDialog({
     placeholder: 'Select a category…',
     withError: true,
   });
-  if (presetCategory && categoryOptions.includes(presetCategory)) {
-    categoryField.control.value = presetCategory;
+  if (presetCategorySlug) {
+    const preset = categoryOptions.find((option) => option.slug === presetCategorySlug);
+    if (preset) categoryField.control.value = preset.value;
   }
   fieldsWrap.appendChild(categoryField.field);
 
@@ -456,7 +511,7 @@ export function createUploadResourceDialog({
     attrs: {
       id: fileFieldId,
       type: 'file',
-      accept: SUPPORTED_RESOURCE_EXTENSIONS.map((ext) => `.${ext}`).join(','),
+      accept: allowedExtensions.map((ext) => `.${ext}`).join(','),
       hidden: '',
       tabindex: '-1',
       'aria-hidden': 'true',
@@ -526,7 +581,7 @@ export function createUploadResourceDialog({
       }));
       dropzoneContent.appendChild(createElement('p', {
         attrs: { style: `${DROPZONE_HINT_STYLE}margin:0;` },
-        text: SUPPORTED_TYPES_DISPLAY,
+        text: allowedExtensionsDisplay,
       }));
     }
 
@@ -541,9 +596,9 @@ export function createUploadResourceDialog({
 
   function handleFileSelected(file) {
     selectedFile = file;
-    fileErrorMessage = isAllowedFileType(file, SUPPORTED_RESOURCE_EXTENSIONS)
+    fileErrorMessage = isAllowedFileType(file, allowedExtensions)
       ? null
-      : `Unsupported file type. Please choose a ${SUPPORTED_TYPES_DISPLAY} file.`;
+      : `Unsupported file type. Please choose a ${allowedExtensionsDisplay} file.`;
     renderDropzone();
   }
 
@@ -629,10 +684,8 @@ export function createUploadResourceDialog({
     const values = {
       title: titleField.control.value.trim(),
       description: descriptionField.control.value.trim(),
-      academicYear: academicYearField.control.value,
-      semester: semesterField.control.value,
-      subject: subjectField.control.value.trim(),
-      category: categoryField.control.value,
+      subjectId: subjectField.control.value,
+      categoryId: categoryField.control.value,
     };
 
     let firstInvalid = null;
@@ -646,19 +699,19 @@ export function createUploadResourceDialog({
       titleField.setError('Please enter a resource title.');
       firstInvalid = firstInvalid || titleField.control;
     }
-    if (!isNonEmptyString(values.category)) {
+    if (!isNonEmptyString(values.categoryId)) {
       categoryField.setError('Please select a category.');
       firstInvalid = firstInvalid || categoryField.control;
     }
-    if (!isNonEmptyString(values.subject)) {
-      subjectField.setError('Please enter a subject.');
+    if (!isNonEmptyString(values.subjectId)) {
+      subjectField.setError('Please select a subject.');
       firstInvalid = firstInvalid || subjectField.control;
     }
     if (!selectedFile) {
       setFileError('Please choose a file to upload.');
       firstInvalid = firstInvalid || dropzone;
-    } else if (!isAllowedFileType(selectedFile, SUPPORTED_RESOURCE_EXTENSIONS)) {
-      setFileError(`Unsupported file type. Please choose a ${SUPPORTED_TYPES_DISPLAY} file.`);
+    } else if (!isAllowedFileType(selectedFile, allowedExtensions)) {
+      setFileError(`Unsupported file type. Please choose a ${allowedExtensionsDisplay} file.`);
       firstInvalid = firstInvalid || dropzone;
     }
 

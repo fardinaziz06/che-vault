@@ -22,6 +22,11 @@ SQL migration files for ChE Vault, in execution order.
 | `005_resource_architecture.sql` | Resource Database Architecture. Creates `categories` (fixed, pre-seeded with the 6 system categories — no add/remove capability) and `resources` (the academic files). Every resource belongs to exactly one category and one subject by FK; semester and academic year are transitively guaranteed via the existing `subjects → semesters → academic_years` chain. Archive is a flag (`is_archive` / `archive_year`), not a category. Adds FKs, CHECK constraints, indexes, RLS, and an `updated_at` trigger. Also adds an optional read-only `resources_with_context` view. No UI or upload logic included. |
 | `006_storage_architecture.sql` | Storage Architecture for Academic Resources (Milestone 3.4B). Creates/configures the `resources` Supabase **Storage bucket** (the file store the `resources` table's `storage_path` column points into) and adds the `is_super_admin()` helper. Defines Row Level Security on `storage.objects`: public read, Admin upload/replace/delete scoped to the `resources` bucket, Super Admin full access to every bucket. No table schema changes — DML/policy-only. See `services/STORAGE_ARCHITECTURE.md` for the companion JS Storage Service. |
 | `007_profiles_and_role_sync.sql` | User Profiles & Role Synchronization (Milestone 3.2 — Supabase Auth Integration). Creates the `profiles` table (display name, role, avatar), the `handle_new_user()` trigger that auto-provisions a profile row on every signup, `protect_profile_role()` (blocks a non-admin from changing their own role), and `sync_role_to_app_metadata()` (mirrors an admin's role change into the JWT). Also **materializes `is_admin()` for real** in `003_academic_structure.sql` — see the note under Milestone 3.3 below — and backports `006`'s `DROP POLICY IF EXISTS` idempotency pattern onto `003`'s policies. |
+| `008_config_consolidation.sql` | Resource-Type & Category Config Consolidation (Milestone 3.3.1). Renames the `categories` row `'Lab'` → `'Lab Reports'` (slug `lab` unchanged) so the database's own display name matches what every UI layer already called it. Widens `storage.buckets('resources').allowed_mime_types` from 7 to 11 MIME types (adds doc/ppt/xls/xlsx) to match the `resources.file_type` CHECK constraint's existing 11-extension allow-list. |
+| `009_search_fts.sql` | Full-Text Search Preparation (Milestone 3.3.7). Adds `resources.fts`, a generated, weighted `tsvector` column (title > description > file_name) plus a GIN index — the column `search.service.js` was written to query but that was never shipped. See that file's header for why subject/category name matching is handled in `search.service.js` itself rather than folded into this generated column. |
+| `010_vault_stats_rpc.sql` | Vault Stats RPC (Milestone 3.3.8). Ships `get_vault_stats()` — the Postgres function `stats.service.js#getVaultStats()` already calls via RPC, previously undefined. Returns `total_resources` / `subjects` / `semesters` / `users` / `archives` counts plus a `by_category` breakdown, as one aggregate JSON object. `SECURITY DEFINER` (see the migration's own header for why) with an internal `is_admin()` guard. |
+| `011_storage_rls_repair.sql` | Storage RLS Repair (Milestone 3.3.9). `006`'s 5 `storage.objects` policies all call `is_admin()` in their `USING`/`WITH CHECK` clauses, and Postgres resolves that at `CREATE POLICY` time — so if `006` ever ran before `is_admin()` was materialized for real (see `007`'s entry above), every one of those `CREATE POLICY` statements failed at creation, leaving zero storage policies live despite the bucket itself existing (`008`'s independent bucket upsert). Re-creates `is_admin()`, `is_super_admin()`, the bucket config (using `008`'s widened 11-MIME-type list, not `006`'s original 7), and all 5 policies — idempotent, safe to run regardless of what partially applied before. |
+| `012_resources_rls_repair.sql` | Resources RLS Repair (Release Candidate debugging pass). The same class of bug `011` fixed for `storage.objects` also hit `005`'s own `resources_insert_admin` / `resources_update_admin` / `resources_delete_admin` — all three call `is_admin()` at `CREATE POLICY` time, so if `005` ever ran before `is_admin()` existed, those 3 policies failed to create while `CREATE TABLE resources`/`categories`, the seed data, and both `_select_public` policies (none of which reference `is_admin()`) succeeded regardless. `011` was scoped to storage only and never re-asserted these, so the gap survived that repair pass — reproduced locally by replaying this project's migration history against a stand-in Postgres schema (see this file's own header for the full trace). Re-creates `is_admin()` and all 4 `resources`/`categories` policies — idempotent, safe to run regardless of what partially applied before. |
 
 ---
 
@@ -146,7 +151,7 @@ resources
 
 No `semester_id` / `academic_year_id` columns were added directly to `resources` — they would duplicate information already guaranteed by the `subjects → semesters → academic_years` chain and could drift out of sync. The optional `resources_with_context` view (Section 7 of `005_resource_architecture.sql`) exposes all four levels pre-joined for read-only convenience.
 
-**Categories are fixed.** The six rows (Books, Class Notes, Lab, CT Questions, Semester Questions, Provided Copies) are seeded once by the migration. There is no INSERT/UPDATE/DELETE RLS policy on `categories` at all, so the table cannot be modified through the anon/authenticated API regardless of role — this is the database-level guarantee that no add/remove functionality exists for categories.
+**Categories are fixed.** The six rows (Books, Class Notes, Lab Reports, CT Questions, Semester Questions, Provided Copies — `Lab` renamed to `Lab Reports` in `008_config_consolidation.sql`, Milestone 3.3) are seeded once by the migration. There is no INSERT/UPDATE/DELETE RLS policy on `categories` at all, so the table cannot be modified through the anon/authenticated API regardless of role — this is the database-level guarantee that no add/remove functionality exists for categories.
 
 **Archive is not a category.** It's represented on the resource itself: `is_archive BOOLEAN` + `archive_year SMALLINT`, with a CHECK constraint requiring both or neither to be set.
 
@@ -157,9 +162,9 @@ No `semester_id` / `academic_year_id` columns were added directly to `resources`
 | `categories` | Everyone (anon) | **None — no policy exists for any role.** |
 | `resources` | Everyone (anon) | Admin / Super Admin (`is_admin()`) |
 
-### Known follow-up (not part of this milestone)
+### Follow-up from Milestone 3.4A — resolved in Milestone 3.3
 
-`resource.service.js`, `search.service.js`, and `stats.service.js` were written before the `subjects`-based academic hierarchy existed and still reference a legacy `course_id` / `file_path` / `file_url` shape. They were intentionally **not modified** in this milestone (DB-architecture-only scope). A future milestone that implements the upload UI/service layer should update them to use `subject_id`, `storage_path`, and the other column names defined in `005_resource_architecture.sql`.
+`resource.service.js`, `search.service.js`, and `stats.service.js` were written before the `subjects`-based academic hierarchy existed and referenced a legacy `course_id` / `file_path` / `file_url` shape ever since — they were intentionally left unmodified through 3.4A/3.4B/3.2 (DB-architecture-only scope in each of those). **Milestone 3.3 is that future milestone:** all three services have been rebuilt against `subject_id`, `category_id`, `storage_path`, `is_active`, and `is_archive` — see `services/resource.service.js`, `services/search.service.js`, and `services/stats.service.js` (the last backed by `010_vault_stats_rpc.sql`, above).
 
 ---
 
@@ -264,3 +269,35 @@ where id = (select id from auth.users where email = 'the-first-admin@example.com
 ```
 
 After that, every subsequent promotion can go through the ordinary admin UI / `setUserRole()` — the trigger keeps both copies in sync from then on.
+
+---
+
+## Resource Layer, Search & Stats Reconciliation (Milestone 3.3)
+
+> **Naming note:** the "Schema overview (Milestone 3.3)" heading much
+> further up this file predates this section and refers to different,
+> already-shipped work (the `academic_years`/`semesters`/`subjects`
+> schema and the `is_admin()` fix, migrations 003/004/007). This
+> section is the *later* Milestone 3.3 — resource-layer reconciliation,
+> per `ChE-Vault-Milestone-3_3-Architecture-Plan.md` — covering
+> `008_config_consolidation.sql` through `010_vault_stats_rpc.sql`. The
+> two aren't the same milestone; the number was reused. Left as-is
+> rather than renumbering history.
+
+`005_resource_architecture.sql` (Milestone 3.4A) shipped the real
+`categories` / `resources` schema, but `resource.service.js`,
+`search.service.js`, and `stats.service.js` were never updated to
+match it, and the Admin/Vault UI never called any of them — see the
+"Follow-up from Milestone 3.4A" note above. Milestone 3.3 is the
+service/UI reconciliation pass:
+
+| Area | What changed |
+|---|---|
+| `resource.service.js` | Rebuilt against `subject_id` / `category_id` / `storage_path` / `is_archive` / `is_active`. Now the single real data source for both the Admin Resource Manager and the student Vault. |
+| `search.service.js` | Rebuilt against `resources_with_context` + the new `fts` column (`009_search_fts.sql`); also matches subject/category name via ILIKE — see that migration's header for why. |
+| `stats.service.js` | `getVaultStats()` now calls the real `get_vault_stats()` RPC (`010_vault_stats_rpc.sql`) instead of an undefined function. |
+| `academic.service.js` | Added `getAllSubjects()` (unfiltered, for the Subjects admin table) — the only new function; every existing export is untouched. |
+| Admin UI | `AcademicYearsPanel.js`'s "Subjects" tab now calls the real service instead of local-state-only mutations (Academic Years / Semesters panels are unchanged — see the project root `README.md`'s Milestone 3.3 section for why those two are intentionally out of scope). |
+| Categories | `Lab` → `Lab Reports` (`008_config_consolidation.sql`); Archive stays a flag, not a 7th category — see the architecture plan §6 for the full reasoning. |
+
+No changes to `academic_years`, `semesters`, the core `resources`/`categories` table shapes, or any existing RLS policy — this milestone's database work is three small, additive migrations (008-010), not a schema rewrite.

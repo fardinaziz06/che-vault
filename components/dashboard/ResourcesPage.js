@@ -1,35 +1,27 @@
 /**
  * components/dashboard/ResourcesPage.js
  * ─────────────────────────────────────────────────────────────────
- * "All categories" hub view for the Resource Manager — Phase 4.1
- * (Resource Manager Foundation). Renders a grid of placeholder
- * resource cards, one per fixed category (Books, Class Notes,
- * Provided Copies, CT Questions, Semester Questions, Lab Reports,
- * Archive — see models/resource.model.js#RESOURCE_CATEGORY_LIST),
- * each showing its resource count. Clicking a card hands off to
- * ResourceCategoryPage.js for that category.
+ * "All categories" hub view — renders a grid of resource category
+ * cards, one per real category (services/resource.service.js#getCategories(),
+ * six fixed rows) plus, where the caller includes it, a synthetic
+ * Archive card (models/resource.model.js#ARCHIVE_VIRTUAL_CATEGORY —
+ * see that file's header for why Archive is a flag, not a database
+ * category). Each card shows its live resource count. Clicking a card
+ * hands off to ResourceCategoryPage.js for that category.
  *
- * This is the default view at /admin/resources; see
- * pages/admin/AdminResourcesPage.js, the controller that computes
- * counts via services/resourceManager.service.js and owns the
- * hub/category local view-state switch (same "local state, no
- * routing" pattern AdminAcademicPage.js already uses for its own
- * section switching).
+ * Used at /admin/resources (pages/admin/AdminResourcesPage.js, which
+ * computes counts and owns the hub/category-detail view-state switch)
+ * and, since Milestone 3.3, reused as-is for the student Vault's own
+ * category-card landing view (pages/vault/VaultPage.js) — the plan's
+ * explicit recommendation ("adapt this same pattern for the student
+ * Vault, rather than designing a new one"). The only prop that
+ * differs between the two callers is `onUpload`: the Admin controller
+ * always passes one, the student Vault never does (see
+ * createHubHeader() below).
  *
  * Follows the same convention as AcademicYearsPanel.js: a factory
  * function returning a plain HTMLElement, content-agnostic (data +
  * callbacks come in as props), no services/*.service.js imports.
- *
- * Phase 4.2 (Resource Upload System): adds a header row above the
- * category grid — "All Categories" + an "Upload Resource" button,
- * same `.academic-add-btn`-style recipe as AcademicYearsPanel.js's
- * own "+ Add Academic Year" button (new `.resources-upload-btn`
- * rules in styles/pages/admin.css, alongside the rest of this
- * module's Phase 4.1 rules). Still content-agnostic: the button only
- * fires the new `onUpload` prop callback — it doesn't know a dialog
- * exists. pages/admin/AdminResourcesPage.js is what actually opens
- * components/dashboard/UploadResourceDialog.js and calls
- * services/resourceManager.service.js#createResource() on submit.
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -37,9 +29,8 @@ import { createElement } from '../../utils/dom.js';
 
 /**
  * @typedef {Object} ResourceCategoryCardData
- * @property {string} key    - The category label (matches Resource.category)
- * @property {string} label  - Display label (same as key today; kept distinct
- *                              in case a shorter card label is ever wanted)
+ * @property {string} key    - The category's slug (matches Resource.category_slug)
+ * @property {string} label  - Display label (the category's real name)
  * @property {number} count  - Resource count for this category
  * @property {string} [icon]
  * @property {string} [accent]      - Design token name, e.g. 'teal'
@@ -85,6 +76,14 @@ function createCategoryCard(category, { onSelectCategory } = {}) {
 }
 
 /**
+ * `onUpload` is optional (Milestone 3.3): omitted entirely by the
+ * student Vault, which has no upload capability, this now skips
+ * rendering the button at all — previously it always rendered,
+ * calling an optional-chained no-op when unset, which left a
+ * non-functional "Upload Resource" button visible to students. Only
+ * the Admin Resource Manager, which always passes a real handler,
+ * ever renders this button now — same as before for that caller.
+ *
  * @param {{ onUpload?: () => void }} handlers
  * @returns {HTMLElement} <div class="resources-hub-header">
  */
@@ -92,19 +91,21 @@ function createHubHeader({ onUpload } = {}) {
   const header = createElement('div', { classNames: ['resources-hub-header'] });
   header.appendChild(createElement('h2', { text: 'All Categories' }));
 
-  const uploadBtn = createElement('button', {
-    classNames: ['resources-upload-btn'],
-    attrs: { type: 'button' },
-  });
-  uploadBtn.appendChild(createElement('span', {
-    classNames: ['resources-upload-btn-icon'],
-    attrs: { 'aria-hidden': 'true' },
-    text: '↑',
-  }));
-  uploadBtn.appendChild(createElement('span', { text: 'Upload Resource' }));
-  uploadBtn.addEventListener('click', () => onUpload?.());
+  if (onUpload) {
+    const uploadBtn = createElement('button', {
+      classNames: ['resources-upload-btn'],
+      attrs: { type: 'button' },
+    });
+    uploadBtn.appendChild(createElement('span', {
+      classNames: ['resources-upload-btn-icon'],
+      attrs: { 'aria-hidden': 'true' },
+      text: '↑',
+    }));
+    uploadBtn.appendChild(createElement('span', { text: 'Upload Resource' }));
+    uploadBtn.addEventListener('click', () => onUpload());
+    header.appendChild(uploadBtn);
+  }
 
-  header.appendChild(uploadBtn);
   return header;
 }
 

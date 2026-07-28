@@ -2,22 +2,18 @@
  * pages/admin-dashboard/AdminDashboardPage.js
  * ─────────────────────────────────────────────────────────────────
  * Controller for the Admin Dashboard home page (`/admin`) — nav-facing
- * name renamed to "Management Center" in Milestone 2.1 (Unified
- * Navigation & Application Architecture); see config/routes.config.js
- * for the canonical title this mirrors. Unchanged: the route id
- * ('admin-dashboard'), the URL ('/admin'), and everything this page
- * renders — the on-page heading below was already just "Dashboard"
- * (see mount()), matching components/dashboard/Sidebar.js's own
- * "Dashboard" landing item within the console, so no functional or
- * visual change was needed there.
+ * name "Management Center" (Milestone 2.1); see config/routes.config.js
+ * for the canonical title this mirrors. Route id ('admin-dashboard')
+ * and URL ('/admin') unchanged.
  *
- * Implemented in Phase 3.5.1 (Vault Console Layout). This phase
- * builds layout only — the route guard, sidebar, topbar, and a grid
- * of placeholder statistic cards. No CRUD, no uploads, no database
- * queries: every stat value below is a static placeholder. Wiring
- * these to services/stats.service.js (and the other manager pages
- * to their respective services) is explicitly out of scope and left
- * to a future milestone.
+ * Milestone 3.3 (§2.5 / §8 — stats preparation): the five stat cards
+ * are wired to a real services/stats.service.js#getVaultStats() call
+ * — a single RPC round-trip (010_vault_stats_rpc.sql) — instead of
+ * PLACEHOLDER_STATS. If the call fails (most likely because that
+ * migration hasn't been run against this Supabase project yet — see
+ * this milestone's final report's "remaining manual steps"), every
+ * card falls back to 0 with a "Couldn't load" note rather than
+ * throwing or leaving the page blank.
  *
  * Route protection is handled by layouts/AdminLayout.js, which calls
  * services/permissions.service.js#canAccessRoute() — the same guard
@@ -32,19 +28,11 @@ import { createAdminLayout } from '../../layouts/AdminLayout.js';
 import { createStatGrid } from '../../components/dashboard/StatCard.js';
 import { createElement, removeChildren } from '../../utils/dom.js';
 import { ROUTES } from '../../config/routes.config.js';
+import { getVaultStats } from '../../services/index.js';
+import { logger } from '../../utils/logger.js';
 
-/**
- * Placeholder-only — Milestone check (Phase 3.5.1): "No database
- * connection yet." Replace with a real services/stats.service.js
- * call in a future milestone.
- */
-const PLACEHOLDER_STATS = Object.freeze([
-  { label: 'Total Resources', value: 0, icon: '📄' },
-  { label: 'Subjects', value: 0, icon: '🎓' },
-  { label: 'Semesters', value: 0, icon: '🗂️' },
-  { label: 'Users', value: 0, icon: '👥' },
-  { label: 'Archives', value: 0, icon: '🗄️' },
-]);
+/** Shown in place of a real number for any card whose stat couldn't be loaded — see mount() below. */
+const LOAD_FAILED_NOTE = "Couldn't load";
 
 export class AdminDashboardPage extends BasePage {
   constructor() {
@@ -66,12 +54,25 @@ export class AdminDashboardPage extends BasePage {
 
     const header = createElement('div', { classNames: ['admin-page-header'] });
     header.appendChild(createElement('h1', { text: 'Dashboard' }));
-    header.appendChild(createElement('p', {
-      text: 'Overview of ChE Vault — live numbers are coming in a future milestone.',
-    }));
-
+    header.appendChild(createElement('p', { text: 'Overview of ChE Vault.' }));
     layout.contentEl.appendChild(header);
-    layout.contentEl.appendChild(createStatGrid(PLACEHOLDER_STATS));
+
+    const result = await getVaultStats();
+    if (!result.success) {
+      logger.warn('[AdminDashboardPage] Failed to load vault stats:', result.error);
+    }
+    const stats = result.success ? result.data : null;
+    const note = result.success ? 'Live' : LOAD_FAILED_NOTE;
+
+    const statCards = [
+      { label: 'Total Resources', value: stats?.total_resources ?? 0, icon: '📄' },
+      { label: 'Subjects', value: stats?.subjects ?? 0, icon: '🎓' },
+      { label: 'Semesters', value: stats?.semesters ?? 0, icon: '🗂️' },
+      { label: 'Users', value: stats?.users ?? 0, icon: '👥' },
+      { label: 'Archives', value: stats?.archives ?? 0, icon: '🗄️' },
+    ].map((stat) => ({ ...stat, note }));
+
+    layout.contentEl.appendChild(createStatGrid(statCards));
   }
 
   unmount() {

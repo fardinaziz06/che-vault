@@ -1,53 +1,39 @@
 /**
  * components/dashboard/AddSubjectDialog.js
  * ─────────────────────────────────────────────────────────────────
- * "Add Subject" dialog (Phase 3.5.4B-1 — Add Subject Dialog, UI
- * Only). Opened by components/dashboard/SubjectsPanel.js when its
- * "+ Add Subject" button is clicked, in place of the no-op callback
- * that button fired before.
+ * "Add Subject" dialog. Opened by
+ * components/dashboard/SubjectsPanel.js when its "+ Add Subject"
+ * button is clicked.
  *
- * The Subjects equivalent of components/dashboard/AddSemesterDialog.js
- * at that same "UI Only" milestone (Phase 3.5.3B-1): no data fetching,
- * no CRUD, no validation, no database writes. Five plain, unvalidated
- * fields — Subject Code, Subject Name, Semester, Credits, Status.
- * "Semester" uses this milestone's own placeholder options (Semester
- * 1–8, not read from config/academic.config.js's ACADEMIC_STRUCTURE,
- * same reasoning as AddSemesterDialog.js's own Year field); "Status"
- * only has Active/Inactive, per this milestone's spec — narrower than
- * SemestersPanel's own three-option Status.
+ * Milestone 3.3 (§3.3.2): Semester is now a real dependent select —
+ * real semester UUIDs (the `semesters` prop, from
+ * services/academic.service.js#getAllSemesters(), resolved by
+ * pages/admin/AdminAcademicPage.js and passed down the same way
+ * UploadResourceDialog.js receives its own academicStructure/
+ * categoryOptions props), not this milestone's old hardcoded
+ * "Semester 1"-through-8 label list. A new Course Type field (Theory/
+ * Sessional, subjects.course_type) is added — the real schema has had
+ * this column since 004_subjects_refinement.sql, but no dialog ever
+ * collected it; SubjectsPanel.js's own Type column had nowhere to get
+ * its value from until now. "Status" is unchanged in the UI (still
+ * Active/Inactive) but now genuinely means `subjects.is_active`
+ * (previously collected but had no column to write to, and no Status
+ * column existed in the table to show it — see SubjectsPanel.js's own
+ * header for the column it gained this same milestone).
  *
- * "Cancel", the backdrop, and Escape all close the dialog the same
- * way as every other dialog in this directory. "Add Subject" (the
- * submit button) only calls back to `onSubmit` — it does NOT close
- * the dialog, read the field values, validate, or save anything,
- * since there's nothing yet to do with them (milestone spec: "'Add
- * Subject' performs no action yet"). Reading values, closing, and
- * appending a row is explicitly future-milestone work, the same way
- * AddSemesterDialog.js's own submit did nothing until Phase 3.5.3B-2
- * gave it somewhere to put the result.
+ * "Cancel", the backdrop, and Escape all close the dialog without
+ * calling `onSubmit`. "Add Subject" reads the six fields' current
+ * values, closes the dialog, and calls `onSubmit` — this file still
+ * does no validation itself and doesn't know whether the write
+ * succeeds; SubjectsPanel.js/AdminAcademicPage.js own that (real,
+ * this milestone) write and its result.
  *
  * Follows the same convention as every other file in this directory:
  * a factory function returning a plain HTMLElement, content-agnostic
- * (only callbacks come in as props), no services/*.service.js
- * imports. Styling is inline, copied 1:1 from AddSemesterDialog.js /
- * EditSemesterDialog.js (see AddSemesterDialog.js's own header for
- * why it's inline) so this dialog is visually consistent with the
- * existing Semester dialogs, per this milestone's spec ("Reuse the
- * same dialog styling used for the Semester dialogs"). Deliberately
- * not importing from those files, though — same reasoning as
- * DeleteConfirmationDialog.js: each dialog here is self-contained,
- * with its own copied style constants, rather than sharing a module.
- *
- * Phase 3.5.4B-2 (Add Subject Logic): "Add Subject" (the submit
- * button) no longer just calls back with nothing to do — it now
- * reads the five fields' current values, closes the dialog (the same
- * close() Cancel/backdrop/Escape already use), and calls `onSubmit`
- * with those raw values (e.g. `{ code, name, semester, credits,
- * status }`). Still no validation: whatever a field holds, blank or
- * not, is passed through as-is. Turning that payload into a full
- * table row (stamping an id) and appending it to the list is
- * components/dashboard/SubjectsPanel.js's job, not this dialog's —
- * this file still only knows about its own five fields.
+ * (only callbacks + resolved option data come in as props), no
+ * services/*.service.js imports. Styling is inline, copied 1:1 from
+ * AddSemesterDialog.js / EditSemesterDialog.js, unchanged from before
+ * this milestone.
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -86,8 +72,6 @@ const CANCEL_BTN_STYLE = 'background:transparent;border:1px solid var(--border2)
   + 'transition:background 0.15s ease,color 0.15s ease;white-space:nowrap;';
 const CANCEL_BTN_HOVER_STYLE = `${CANCEL_BTN_STYLE}background:var(--bg3);color:var(--text);`;
 
-// Same recipe as AddSemesterDialog.js's submit button — "Add Subject"
-// is this dialog's equivalent primary action.
 const SUBMIT_BTN_STYLE = 'background:rgba(93,202,165,0.12);border:1px solid rgba(93,202,165,0.35);'
   + 'color:var(--teal);font-weight:600;font-size:13.5px;border-radius:8px;padding:9px 16px;'
   + 'cursor:pointer;transition:background 0.15s ease;white-space:nowrap;';
@@ -109,13 +93,7 @@ function applyFocusStyle(el, baseStyle, focusStyle) {
 
 let dialogSeq = 0; // unique id suffix per dialog instance, so repeated opens never collide on id/for
 
-/**
- * Text/number input field builder. `type` defaults to 'text'; the
- * Credits field passes 'number'. Returns `control` (not just `field`)
- * so a future milestone can read `.value` straight off it without
- * reworking this file, the same way AddSemesterDialog.js's fields do
- * today — this milestone's own submit handler doesn't touch it yet.
- */
+/** Text/number input field builder. `type` defaults to 'text'; the Credits field passes 'number'. */
 function createInputField({ id, label, placeholder, type = 'text' }) {
   const field = createElement('div', { classNames: ['add-subject-field'], attrs: { style: FIELD_STYLE } });
   field.appendChild(createElement('label', { attrs: { for: id, style: LABEL_STYLE }, text: label }));
@@ -130,14 +108,22 @@ function createInputField({ id, label, placeholder, type = 'text' }) {
   return { field, control: input };
 }
 
-/** Dropdown field builder — same `{ field, control }` shape as createInputField() above. */
+/**
+ * Dropdown field builder. `options` accepts plain strings
+ * (value === label, e.g. Status/Course Type's fixed vocabularies) or
+ * `{value, label}` pairs (Semester's real UUIDs) — the same
+ * dual-shape support UploadResourceDialog.js's own createSelectField()
+ * added this milestone, for the same reason.
+ */
 function createSelectField({ id, label, options }) {
   const field = createElement('div', { classNames: ['add-subject-field'], attrs: { style: FIELD_STYLE } });
   field.appendChild(createElement('label', { attrs: { for: id, style: LABEL_STYLE }, text: label }));
 
   const select = createElement('select', { classNames: ['add-subject-select'], attrs: { id } });
-  options.forEach((optionLabel) => {
-    select.appendChild(createElement('option', { attrs: { value: optionLabel }, text: optionLabel }));
+  options.forEach((option) => {
+    const value = typeof option === 'string' ? option : option.value;
+    const optionLabel = typeof option === 'string' ? option : option.label;
+    select.appendChild(createElement('option', { attrs: { value }, text: optionLabel }));
   });
   applyFocusStyle(select, SELECT_STYLE, SELECT_FOCUS_STYLE);
 
@@ -147,16 +133,20 @@ function createSelectField({ id, label, options }) {
 
 /**
  * @param {{
+ *   semesters?: { id: string, label: string }[],
  *   onCancel?: () => void,
- *   onSubmit?: (values: { code: string, name: string, semester: string, credits: string, status: string }) => void,
+ *   onSubmit?: (values: {
+ *     name: string, subject_code: string, semester_id: string,
+ *     credits: number, course_type: string, is_active: boolean,
+ *   }) => void,
  * }} props
  * @returns {HTMLElement} A full-viewport `<div class="add-subject-dialog-overlay">`.
  *   Append it to the DOM to show the dialog; it removes itself on
- *   Cancel / backdrop click / Escape — and also on a successful "Add
- *   Subject" submit, which additionally calls `onSubmit` with the
- *   five fields' raw (unvalidated) values.
+ *   Cancel / backdrop click / Escape — and also on a submitted "Add
+ *   Subject", which additionally calls `onSubmit` with the six
+ *   fields' values.
  */
-export function createAddSubjectDialog({ onCancel, onSubmit } = {}) {
+export function createAddSubjectDialog({ semesters = [], onCancel, onSubmit } = {}) {
   dialogSeq += 1;
   const titleId = `add-subject-dialog-title-${dialogSeq}`;
 
@@ -180,8 +170,6 @@ export function createAddSubjectDialog({ onCancel, onSubmit } = {}) {
     overlay.remove();
   }
 
-  // Backdrop click closes, same as Cancel — only when the click
-  // actually lands on the backdrop itself, not on the dialog box.
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) {
       close();
@@ -189,9 +177,6 @@ export function createAddSubjectDialog({ onCancel, onSubmit } = {}) {
     }
   });
 
-  // Escape closes, same as Cancel. Kept scoped to the dialog element
-  // (not `document`) so there's no global listener to leak if this
-  // panel is torn down while open.
   dialog.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       event.stopPropagation();
@@ -203,7 +188,7 @@ export function createAddSubjectDialog({ onCancel, onSubmit } = {}) {
   // ── Title ──
   dialog.appendChild(createElement('h3', { attrs: { id: titleId, style: TITLE_STYLE }, text: 'Add Subject' }));
 
-  // ── Fields: Subject Code / Subject Name / Semester / Credits / Status ──
+  // ── Fields: Subject Code / Subject Name / Semester / Credits / Course Type / Status ──
   const fieldsWrap = createElement('div', { classNames: ['add-subject-fields'], attrs: { style: FIELDS_WRAP_STYLE } });
 
   const codeField = createInputField({
@@ -220,13 +205,10 @@ export function createAddSubjectDialog({ onCancel, onSubmit } = {}) {
   });
   fieldsWrap.appendChild(nameField.field);
 
-  // Placeholder-only, per this milestone's spec ("Use placeholder
-  // options") — hardcoded here rather than derived from
-  // config/academic.config.js's ACADEMIC_STRUCTURE.
   const semesterField = createSelectField({
     id: `add-subject-semester-${dialogSeq}`,
     label: 'Semester',
-    options: ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Semester 5', 'Semester 6', 'Semester 7', 'Semester 8'],
+    options: semesters.map((s) => ({ value: s.id, label: s.label })),
   });
   fieldsWrap.appendChild(semesterField.field);
 
@@ -238,8 +220,15 @@ export function createAddSubjectDialog({ onCancel, onSubmit } = {}) {
   });
   fieldsWrap.appendChild(creditsField.field);
 
-  // Two options here, not Semester's three — "Active"/"Inactive" is
-  // this milestone's own spec, not SemestersPanel's Status vocabulary.
+  // New this milestone — subjects.course_type has existed since
+  // 004_subjects_refinement.sql, but no dialog collected it before.
+  const courseTypeField = createSelectField({
+    id: `add-subject-course-type-${dialogSeq}`,
+    label: 'Course Type',
+    options: ['Theory', 'Sessional'],
+  });
+  fieldsWrap.appendChild(courseTypeField.field);
+
   const statusField = createSelectField({
     id: `add-subject-status-${dialogSeq}`,
     label: 'Status',
@@ -269,18 +258,14 @@ export function createAddSubjectDialog({ onCancel, onSubmit } = {}) {
     text: 'Add Subject',
   });
   applyHoverStyle(submitBtn, SUBMIT_BTN_STYLE, SUBMIT_BTN_HOVER_STYLE);
-  // Phase 3.5.4B-2: reads the five fields' current (unvalidated)
-  // values, closes the dialog the same way Cancel/backdrop/Escape do,
-  // then hands those raw values up via `onSubmit`. Still no
-  // validation, no database, no services — this dialog doesn't know
-  // or care what the caller does with the values.
   submitBtn.addEventListener('click', () => {
     const values = {
-      code: codeField.control.value,
-      name: nameField.control.value,
-      semester: semesterField.control.value,
-      credits: creditsField.control.value,
-      status: statusField.control.value,
+      subject_code: codeField.control.value.trim(),
+      name: nameField.control.value.trim(),
+      semester_id: semesterField.control.value,
+      credits: Number(creditsField.control.value),
+      course_type: courseTypeField.control.value,
+      is_active: statusField.control.value === 'Active',
     };
     close();
     onSubmit?.(values);
@@ -292,8 +277,6 @@ export function createAddSubjectDialog({ onCancel, onSubmit } = {}) {
 
   overlay.appendChild(dialog);
 
-  // Focus the first field once mounted (caller appends `overlay`
-  // synchronously right after calling this factory).
   setTimeout(() => codeField.control.focus(), 0);
 
   return overlay;

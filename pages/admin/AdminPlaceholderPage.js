@@ -1,13 +1,15 @@
 /**
  * pages/admin/AdminPlaceholderPage.js
  * ─────────────────────────────────────────────────────────────────
- * Generic controller shared by every admin sub-page that has no
- * functionality yet (Phase 3.5.1 — Vault Console Layout): Academic
- * Structure, Resource Manager, Archive Manager, User Management,
- * Settings. Each one is just `new AdminPlaceholderPage({ title,
- * route, activeRouteId, icon })` — see AdminAcademicPage.js etc. in
- * this same folder for the five thin subclasses routes.config.js's
- * `module` field points at.
+ * Generic controller shared by every admin sub-page that still has no
+ * functionality yet. Originally (Phase 3.5.1 — Vault Console Layout)
+ * this backed five pages; Academic Structure, Resource Manager, and
+ * Archive Manager have each since gained a real, fully custom
+ * controller of their own (AdminAcademicPage.js,
+ * AdminResourcesPage.js, AdminArchivePage.js — none of them extend
+ * this class anymore). Only User Management and Settings still do:
+ * `new AdminPlaceholderPage({ title, route, activeRouteId, icon })` —
+ * see AdminUsersPage.js / AdminSettingsPage.js in this same folder.
  *
  * Renders: AdminLayout (sidebar + topbar) + a single "Page Title" /
  * "Coming Soon" panel. No CRUD, no uploads, no database queries —

@@ -1,57 +1,39 @@
 /**
  * components/dashboard/EditSubjectDialog.js
  * ─────────────────────────────────────────────────────────────────
- * "Edit Subject" dialog (Phase 3.5.4B-3 — Edit Subject). Opened by
+ * "Edit Subject" dialog. Opened by
  * components/dashboard/SubjectsPanel.js when a row's "Edit" button is
  * clicked.
  *
- * A sibling of components/dashboard/AddSubjectDialog.js: same five
- * fields (Subject Code, Subject Name, Semester, Credits, Status),
- * same overlay / dialog chrome, and the same Cancel + backdrop-click
- * + Escape-to-close behaviour, with styling copied 1:1 from that file
- * (see AddSubjectDialog.js's own header for why it's inline rather
- * than living in styles/pages/admin.css). Three differences from that
- * dialog: the title reads "Edit Subject" (not "Add Subject"), the
- * submit button reads "Save Changes" (not "Add Subject"), and every
- * field is pre-filled from the `subject` row passed in, instead of
- * starting blank. Also the direct Subjects equivalent of
- * components/dashboard/EditSemesterDialog.js at that same milestone
- * stage for Semesters (Phase 3.5.3B-3).
+ * A sibling of components/dashboard/AddSubjectDialog.js: same six
+ * fields (Subject Code, Subject Name, Semester, Credits, Course Type,
+ * Status), same overlay/dialog chrome, same Cancel + backdrop-click +
+ * Escape-to-close behaviour, styling copied 1:1 from that file. Three
+ * differences: the title reads "Edit Subject", the submit button
+ * reads "Save Changes", and every field is pre-filled from the
+ * `subject` row passed in instead of starting blank.
  *
- * Still local-state-only, same spirit as AddSubjectDialog.js: no data
- * fetching, no CRUD, no validation, no database writes. "Cancel", the
- * backdrop, and Escape all close the dialog without calling
- * `onSubmit`. "Save Changes" reads the five fields' current
- * (unvalidated) values, closes the dialog the same way, and calls
- * `onSubmit` with the edited row — the original row's `id` (and any
- * other property it carried, e.g. `type`) plus the five fields'
- * current values — so the caller can find and replace the right row.
- * This file only knows about its own five fields and the row it was
- * given to pre-fill them from; turning that payload into an update to
- * the subject list is components/dashboard/SubjectsPanel.js's job,
- * not this dialog's.
+ * Milestone 3.3 (§3.3.2): pre-fills from the real subject row shape
+ * (subject_code/name/semester_id/credits/course_type/is_active) —
+ * see AddSubjectDialog.js's own header for the full reasoning behind
+ * each field, unchanged here. `semesters` is threaded through the
+ * same way as that file, for the Semester field's real options.
  *
- * Note on the Status field: rows from getPlaceholderSubjects()
- * (AdminAcademicPage.js) carry a `type` (Theory/Sessional), not a
- * `status` — "Status" is the independent Active/Inactive field
- * AddSubjectDialog.js's own milestone introduced, and this dialog
- * doesn't touch `type` at all. When the row being edited has no
- * `status` of its own yet, the field simply starts on its first
- * option ("Active") instead of being forced — see the undefined-safe
- * pre-fill in createSelectField() below.
+ * "Save Changes" reads the six fields' current values, closes the
+ * dialog, and calls `onSubmit` with `{ id, ...values }` — the
+ * original row's id plus the edited values — so the caller
+ * (SubjectsPanel.js / AdminAcademicPage.js, which owns the real write
+ * this milestone) knows which row to update.
  *
  * Follows the same convention as AddSubjectDialog.js / SubjectsPanel.js:
- * a factory function returning a plain HTMLElement, content-agnostic
- * (data + callbacks come in as props), no services/*.service.js
- * imports.
+ * a factory function returning a plain HTMLElement, content-agnostic,
+ * no services/*.service.js imports.
  * ─────────────────────────────────────────────────────────────────
  */
 
 import { createElement } from '../../utils/dom.js';
 
-// ── Inline style constants — copied 1:1 from AddSubjectDialog.js so
-// ── this dialog is visually identical to it (see that file's header
-// ── for why styling here is inline rather than in admin.css). ──────
+// ── Inline style constants — copied 1:1 from AddSubjectDialog.js. ──
 
 const OVERLAY_STYLE = 'position:fixed;inset:0;background:rgba(6,10,16,0.72);'
   + 'display:flex;align-items:center;justify-content:center;padding:20px;z-index:1000;';
@@ -82,8 +64,6 @@ const CANCEL_BTN_STYLE = 'background:transparent;border:1px solid var(--border2)
   + 'transition:background 0.15s ease,color 0.15s ease;white-space:nowrap;';
 const CANCEL_BTN_HOVER_STYLE = `${CANCEL_BTN_STYLE}background:var(--bg3);color:var(--text);`;
 
-// Same recipe as AddSubjectDialog.js's submit button — "Save Changes"
-// is this dialog's equivalent primary action.
 const SUBMIT_BTN_STYLE = 'background:rgba(93,202,165,0.12);border:1px solid rgba(93,202,165,0.35);'
   + 'color:var(--teal);font-weight:600;font-size:13.5px;border-radius:8px;padding:9px 16px;'
   + 'cursor:pointer;transition:background 0.15s ease;white-space:nowrap;';
@@ -105,13 +85,7 @@ function applyFocusStyle(el, baseStyle, focusStyle) {
 
 let dialogSeq = 0; // unique id suffix per dialog instance, so repeated opens never collide on id/for
 
-/**
- * Text/number input field builder — same as AddSubjectDialog.js's
- * createInputField() (type defaults to 'text', Credits passes
- * 'number'), plus an optional initial `value` so the field can be
- * pre-filled with the selected subject's current value instead of
- * starting blank.
- */
+/** Text/number input field builder, with an optional initial `value` to pre-fill from. */
 function createInputField({ id, label, placeholder, type = 'text', value }) {
   const field = createElement('div', { classNames: ['edit-subject-field'], attrs: { style: FIELD_STYLE } });
   field.appendChild(createElement('label', { attrs: { for: id, style: LABEL_STYLE }, text: label }));
@@ -128,21 +102,22 @@ function createInputField({ id, label, placeholder, type = 'text', value }) {
 }
 
 /**
- * Dropdown field builder — same `{ field, control }` shape as
- * createInputField() above, plus an optional initial `value` so the
- * matching <option> is pre-selected instead of defaulting to the
- * first one. When `value` doesn't match any option (or is undefined —
- * e.g. a placeholder row with no `status` of its own), the <select>
- * is simply left on its first option, exactly like a blank Add
- * Subject dialog would be.
+ * Dropdown field builder. `options` accepts plain strings or
+ * `{value, label}` pairs (same dual-shape support
+ * AddSubjectDialog.js's own version has this milestone), plus an
+ * optional initial `value` so the matching <option> is pre-selected.
+ * When `value` doesn't match any option (or is undefined), the
+ * <select> is simply left on its first option.
  */
 function createSelectField({ id, label, options, value }) {
   const field = createElement('div', { classNames: ['edit-subject-field'], attrs: { style: FIELD_STYLE } });
   field.appendChild(createElement('label', { attrs: { for: id, style: LABEL_STYLE }, text: label }));
 
   const select = createElement('select', { classNames: ['edit-subject-select'], attrs: { id } });
-  options.forEach((optionLabel) => {
-    select.appendChild(createElement('option', { attrs: { value: optionLabel }, text: optionLabel }));
+  options.forEach((option) => {
+    const optionValue = typeof option === 'string' ? option : option.value;
+    const optionLabel = typeof option === 'string' ? option : option.label;
+    select.appendChild(createElement('option', { attrs: { value: optionValue }, text: optionLabel }));
   });
   if (value !== undefined) select.value = value;
   applyFocusStyle(select, SELECT_STYLE, SELECT_FOCUS_STYLE);
@@ -153,20 +128,19 @@ function createSelectField({ id, label, options, value }) {
 
 /**
  * @param {{
- *   subject: { id: string|number, code: string, name: string, semester: string, credits: number, type?: string, status?: string },
+ *   subject: { id: string, subject_code?: string, name: string, semester_id: string, credits: number, course_type: string, is_active: boolean },
+ *   semesters?: { id: string, label: string }[],
  *   onCancel?: () => void,
- *   onSubmit?: (row: { id: string|number, code: string, name: string, semester: string, credits: string, status: string }) => void,
+ *   onSubmit?: (updatedRow: { id: string, subject_code: string, name: string, semester_id: string, credits: number, course_type: string, is_active: boolean }) => void,
  * }} props `subject` is the row being edited — its current values
- *   pre-fill the five fields, and its `id` (plus any other property it
- *   carries, e.g. `type`) is passed through untouched via `onSubmit`
- *   so the caller can find and replace the right row.
+ *   pre-fill the six fields, and its `id` is passed through via
+ *   `onSubmit` so the caller knows which row to update.
  * @returns {HTMLElement} A full-viewport `<div class="edit-subject-dialog-overlay">`.
  *   Append it to the DOM to show the dialog; it removes itself on
- *   Cancel / backdrop click / Escape — and also on a successful "Save
- *   Changes" submit, which additionally calls `onSubmit` with the
- *   edited row.
+ *   Cancel / backdrop click / Escape — and also on a submitted "Save
+ *   Changes", which additionally calls `onSubmit` with the edited row.
  */
-export function createEditSubjectDialog({ subject = {}, onCancel, onSubmit } = {}) {
+export function createEditSubjectDialog({ subject = {}, semesters = [], onCancel, onSubmit } = {}) {
   dialogSeq += 1;
   const titleId = `edit-subject-dialog-title-${dialogSeq}`;
 
@@ -190,8 +164,6 @@ export function createEditSubjectDialog({ subject = {}, onCancel, onSubmit } = {
     overlay.remove();
   }
 
-  // Backdrop click closes, same as Cancel — only when the click
-  // actually lands on the backdrop itself, not on the dialog box.
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) {
       close();
@@ -199,9 +171,6 @@ export function createEditSubjectDialog({ subject = {}, onCancel, onSubmit } = {
     }
   });
 
-  // Escape closes, same as Cancel. Kept scoped to the dialog element
-  // (not `document`) so there's no global listener to leak if this
-  // panel is torn down while open.
   dialog.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       event.stopPropagation();
@@ -214,14 +183,14 @@ export function createEditSubjectDialog({ subject = {}, onCancel, onSubmit } = {
   dialog.appendChild(createElement('h3', { attrs: { id: titleId, style: TITLE_STYLE }, text: 'Edit Subject' }));
 
   // ── Fields: Subject Code / Subject Name / Semester / Credits /
-  // ── Status — each pre-filled from the `subject` row passed in. ──
+  // ── Course Type / Status — each pre-filled from `subject`. ──
   const fieldsWrap = createElement('div', { classNames: ['edit-subject-fields'], attrs: { style: FIELDS_WRAP_STYLE } });
 
   const codeField = createInputField({
     id: `edit-subject-code-${dialogSeq}`,
     label: 'Subject Code',
     placeholder: 'e.g. CHE101',
-    value: subject.code,
+    value: subject.subject_code,
   });
   fieldsWrap.appendChild(codeField.field);
 
@@ -233,14 +202,11 @@ export function createEditSubjectDialog({ subject = {}, onCancel, onSubmit } = {
   });
   fieldsWrap.appendChild(nameField.field);
 
-  // Same placeholder-only option set as AddSubjectDialog.js's semester
-  // field — not derived from config/academic.config.js's
-  // ACADEMIC_STRUCTURE, for the same reasoning given there.
   const semesterField = createSelectField({
     id: `edit-subject-semester-${dialogSeq}`,
     label: 'Semester',
-    options: ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Semester 5', 'Semester 6', 'Semester 7', 'Semester 8'],
-    value: subject.semester,
+    options: semesters.map((s) => ({ value: s.id, label: s.label })),
+    value: subject.semester_id,
   });
   fieldsWrap.appendChild(semesterField.field);
 
@@ -253,16 +219,19 @@ export function createEditSubjectDialog({ subject = {}, onCancel, onSubmit } = {
   });
   fieldsWrap.appendChild(creditsField.field);
 
-  // Two options here, not Semester's three — same "Active"/"Inactive"
-  // vocabulary as AddSubjectDialog.js's own Status field (see this
-  // file's header re: rows with no `status` of their own — the
-  // undefined-safe pre-fill in createSelectField() leaves those on
-  // "Active" by default).
+  const courseTypeField = createSelectField({
+    id: `edit-subject-course-type-${dialogSeq}`,
+    label: 'Course Type',
+    options: ['Theory', 'Sessional'],
+    value: subject.course_type,
+  });
+  fieldsWrap.appendChild(courseTypeField.field);
+
   const statusField = createSelectField({
     id: `edit-subject-status-${dialogSeq}`,
     label: 'Status',
     options: ['Active', 'Inactive'],
-    value: subject.status,
+    value: subject.is_active === false ? 'Inactive' : 'Active',
   });
   fieldsWrap.appendChild(statusField.field);
 
@@ -288,20 +257,15 @@ export function createEditSubjectDialog({ subject = {}, onCancel, onSubmit } = {
     text: 'Save Changes',
   });
   applyHoverStyle(submitBtn, SUBMIT_BTN_STYLE, SUBMIT_BTN_HOVER_STYLE);
-  // Reads the five fields' current (unvalidated) values, closes the
-  // dialog the same way Cancel/backdrop/Escape do, then hands the
-  // edited row — original id (and any other property `subject`
-  // carried, e.g. `type`) included — up via `onSubmit`. Still no
-  // validation, no database, no services — this dialog doesn't know
-  // or care what the caller does with the values.
   submitBtn.addEventListener('click', () => {
     const updatedRow = {
-      ...subject,
-      code: codeField.control.value,
-      name: nameField.control.value,
-      semester: semesterField.control.value,
-      credits: creditsField.control.value,
-      status: statusField.control.value,
+      id: subject.id,
+      subject_code: codeField.control.value.trim(),
+      name: nameField.control.value.trim(),
+      semester_id: semesterField.control.value,
+      credits: Number(creditsField.control.value),
+      course_type: courseTypeField.control.value,
+      is_active: statusField.control.value === 'Active',
     };
     close();
     onSubmit?.(updatedRow);
@@ -313,8 +277,6 @@ export function createEditSubjectDialog({ subject = {}, onCancel, onSubmit } = {
 
   overlay.appendChild(dialog);
 
-  // Focus the first field once mounted (caller appends `overlay`
-  // synchronously right after calling this factory).
   setTimeout(() => codeField.control.focus(), 0);
 
   return overlay;

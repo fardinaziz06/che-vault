@@ -239,6 +239,178 @@
   background: rgba(93, 202, 165, 0.1);
 }
 
+/* ─── Category hub + detail (Milestone 3.3) ─────────────────────
+   pages/vault/VaultPage.js's default landing view reuses
+   components/dashboard/ResourcesPage.js (hub grid) and
+   ResourceCategoryPage.js (category detail shell), the same
+   components the Admin Resource Manager uses at /admin/resources —
+   see _buildStudentHubPanel()/_buildStudentCategoryPanel(). Those
+   components render their own fixed `.resources-*` class names and
+   carry no CSS of their own; the only existing rules for them live in
+   styles/pages/admin.css, which this page never links. Mirrored here
+   verbatim (same tokens, same values) so the reused components match
+   the rest of this page instead of falling back to unstyled browser
+   buttons. `.resources-upload-btn*` and `.resources-list*` are
+   intentionally not included: VaultPage.js never passes `onUpload`
+   and always supplies its own renderResourceList, so neither class
+   is ever rendered here. */
+
+.resources-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.resources-hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.resources-hub-header h2 {
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.resources-category-card {
+  --card-accent: var(--teal);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 14px;
+  padding: 20px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--ff-body);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.resources-category-card:hover {
+  background: var(--bg3);
+  transform: translateY(-2px);
+}
+
+.resources-category-card-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.resources-category-card-name {
+  font-family: var(--ff-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-category-card-count {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  color: var(--text3);
+}
+
+.resources-category-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.resources-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 2px;
+  transition: color 0.15s ease;
+}
+
+.resources-back-link:hover {
+  color: var(--teal);
+}
+
+.resources-detail-header {
+  --card-accent: var(--teal);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.resources-detail-icon {
+  font-size: 30px;
+  line-height: 1;
+  color: var(--card-accent);
+  flex: none;
+}
+
+.resources-detail-header h2 {
+  font-family: var(--ff-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-detail-header p {
+  font-size: 13.5px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+.resources-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+
+.resources-empty-state-icon {
+  font-size: 30px;
+}
+
+.resources-empty-state-message {
+  font-family: var(--ff-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-empty-state-hint {
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 360px;
+}
+
 /* ─── Toolbar: search + filters + sort ──────────────────────── */
 
 .vault-toolbar {
@@ -635,5 +807,20 @@
 
   .vault-resource-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Category hub + detail — same shrink treatment as admin.css's
+     identical rules at this breakpoint. */
+  .resources-category-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .resources-empty-state {
+    min-height: 180px;
+    padding: 28px 16px;
+  }
+
+  .resources-detail-header {
+    padding: 16px;
   }
 }

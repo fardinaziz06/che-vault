@@ -124,6 +124,26 @@
  * unchanged — it still seeds the table's four *initial* rows every
  * time this tab is (re)built, same as the other two sections'
  * placeholder data. "Semesters" and "Subjects" are untouched.
+ *
+ * Milestone 3.3 (§3.3.2): the 'Subjects' branch is real now.
+ * getPlaceholderSubjects() is gone; createAcademicTabPanel() is async
+ * and, for 'Subjects', fetches services/academic.service.js#getAllSubjects()
+ * + getAllSemesters() fresh every time that tab is (re)built — on
+ * initial mount, on every tab-nav click into it, and after every
+ * successful Add/Edit/Delete (renderActiveSection(), factored out of
+ * the tab-click handler below so all three call sites share one
+ * "fetch fresh, rebuild the panel, swap it in" path, the same pattern
+ * pages/admin/AdminResourcesPage.js's own hub/category swap uses).
+ * SubjectsPanel.js itself keeps no local state anymore — see that
+ * file's own header for why. Deleting a subject also cleans up its
+ * resources' storage files first (services/resource.service.js#deleteResourcesForSubject())
+ * before the real academic.service.js#deleteSubject() cascades the
+ * database rows — architecture plan §10's storage-orphan risk, closed
+ * here rather than left to a future milestone. "Academic Years" and
+ * "Semesters" are untouched — still local-state-only, matching the
+ * plan's own reasoning ("may well be intentional... the 4-year/
+ * 8-semester structure is fixed and already seeded") — see this
+ * milestone's final report for the explicit deferral.
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -132,9 +152,18 @@ import { createAdminLayout } from '../../layouts/AdminLayout.js';
 import { createAcademicYearsPanel } from '../../components/dashboard/AcademicYearsPanel.js';
 import { createSemestersPanel } from '../../components/dashboard/SemestersPanel.js';
 import { createSubjectsPanel } from '../../components/dashboard/SubjectsPanel.js';
+import { ensureAppShellChrome } from '../../components/common/AppShellChrome.js';
 import { createElement, removeChildren } from '../../utils/dom.js';
 import { ROUTES } from '../../config/routes.config.js';
 import { ACADEMIC_STRUCTURE } from '../../config/academic.config.js';
+import {
+  getAllSubjects,
+  getAllSemesters,
+  createSubject,
+  updateSubject,
+  deleteSubject,
+} from '../../services/academic.service.js';
+import { getResourcesBySubject, deleteResourcesForSubject } from '../../services/resource.service.js';
 import { logger } from '../../utils/logger.js';
 
 /**
@@ -175,28 +204,6 @@ function getPlaceholderSemesters() {
     { id: 2, semester: 'Semester 2', type: 'Even', year: 'Year 1', status: 'Active' },
     { id: 3, semester: 'Semester 3', type: 'Odd', year: 'Year 2', status: 'Planned' },
     { id: 4, semester: 'Semester 4', type: 'Even', year: 'Year 2', status: 'Planned' },
-  ];
-}
-
-/**
- * Placeholder-only — Milestone check (Phase 3.5.4A): "Use placeholder
- * data only." These four rows are hand-typed to match the milestone
- * spec's example rows exactly, rather than generated from
- * config/academic.config.js's ACADEMIC_STRUCTURE: per that file's own
- * header comment, individual subjects/courses intentionally live in
- * Supabase rather than in code-owned config, so there's nothing there
- * to map over yet.
- *
- * Replace with a real services/academic.service.js call in a future
- * milestone (e.g. getSubjectsBySemester(), which already exists but
- * is explicitly not wired up here).
- */
-function getPlaceholderSubjects() {
-  return [
-    { id: 1, code: 'CHE101', name: 'Engineering Chemistry', semester: 'Semester 1', credits: 3.0, type: 'Theory' },
-    { id: 2, code: 'CHE102L', name: 'Chemistry Sessional', semester: 'Semester 1', credits: 1.5, type: 'Sessional' },
-    { id: 3, code: 'MATH101', name: 'Calculus I', semester: 'Semester 1', credits: 3.0, type: 'Theory' },
-    { id: 4, code: 'PHY101', name: 'Engineering Physics', semester: 'Semester 1', credits: 3.0, type: 'Theory' },
   ];
 }
 
@@ -250,15 +257,26 @@ function createAcademicSectionNavButton(label, isActive) {
 
 /**
  * Builds the single content panel for whichever section is active.
- * "Academic Years" renders the real, existing AcademicYearsPanel —
- * unchanged from Phase 3.5.2A. "Semesters" renders the real
- * SemestersPanel (Phase 3.5.3A) over four placeholder rows. "Subjects"
- * now renders the real SubjectsPanel (Phase 3.5.4A) over four more
- * placeholder rows, with its own "Add Subject" button and per-row
- * Edit/Delete buttons — no bespoke markup beyond that, no CRUD, no
- * forms.
+ * "Academic Years" and "Semesters" are unchanged: local-state-only
+ * panels over placeholder rows (see this file's Milestone 3.3 header
+ * note for why those two stay out of scope). "Subjects" is real:
+ * fetches the current subject + semester lists fresh every call and
+ * wires the panel's callbacks to real academic.service.js writes,
+ * each followed by `refresh()` — the same function passed back in —
+ * so a successful write rebuilds this same tab with up-to-date data
+ * (mirroring pages/admin/AdminResourcesPage.js's own
+ * fetch-then-replace-the-active-panel pattern).
+ *
+ * Async now (only meaningfully so for 'Subjects' — the other two
+ * branches still return synchronously, just wrapped by the `await`
+ * at each call site below costing nothing when there's nothing to
+ * wait for).
+ *
+ * @param {string} sectionLabel
+ * @param {() => void} refresh - rebuilds and swaps in this same tab; passed to Subjects' write callbacks
+ * @returns {Promise<HTMLElement>}
  */
-function createAcademicTabPanel(sectionLabel) {
+async function createAcademicTabPanel(sectionLabel, refresh) {
   if (sectionLabel === 'Semesters') {
     return createSemestersPanel({
       semesters: getPlaceholderSemesters(),
@@ -270,12 +288,76 @@ function createAcademicTabPanel(sectionLabel) {
   }
 
   if (sectionLabel === 'Subjects') {
+    const [subjectsResult, semestersResult] = await Promise.all([getAllSubjects(), getAllSemesters()]);
+    if (!subjectsResult.success) {
+      logger.warn('[AdminAcademicPage] Failed to load subjects:', subjectsResult.error);
+    }
+    if (!semestersResult.success) {
+      logger.warn('[AdminAcademicPage] Failed to load semesters for the Subject dialogs:', semestersResult.error);
+    }
+    const subjects = subjectsResult.success ? subjectsResult.data : [];
+    const semesters = (semestersResult.success ? semestersResult.data : []).map((s) => ({
+      id: s.id,
+      label: s.academic_years?.label ? `${s.academic_years.label} · ${s.label}` : s.label,
+    }));
+
     return createSubjectsPanel({
-      subjects: getPlaceholderSubjects(),
-      onAddSubject: () => logger.info('[AdminAcademicPage] "Add Subject" clicked — opening dialog (UI only).'),
-      onAddSubjectSubmit: (row) => logger.info('[AdminAcademicPage] "Add Subject" submitted — added locally (not saved to a database).', row.code),
-      onEdit: (row) => logger.info('[AdminAcademicPage] "Edit" clicked — no-op placeholder.', row.code),
-      onDelete: (row) => logger.info('[AdminAcademicPage] "Delete" clicked — no-op placeholder.', row.code),
+      subjects,
+      semesters,
+      onAddSubject: () => logger.info('[AdminAcademicPage] "Add Subject" clicked — opening dialog.'),
+      onAddSubjectSubmit: async (values) => {
+        const result = await createSubject(values);
+        if (!result.success) {
+          logger.warn('[AdminAcademicPage] "Add Subject" failed:', result.error);
+          ensureAppShellChrome().notify(
+            `Couldn't add the subject: ${result.error || 'please try again.'}`,
+            { type: 'error' }
+          );
+          return;
+        }
+        logger.info(`[AdminAcademicPage] Subject "${result.data.name}" created.`);
+        refresh();
+      },
+      onEdit: (row) => logger.info('[AdminAcademicPage] "Edit" clicked — opening dialog.', row.subject_code),
+      onEditSubmit: async ({ id, ...updates }) => {
+        const result = await updateSubject(id, updates);
+        if (!result.success) {
+          logger.warn('[AdminAcademicPage] "Save Changes" failed:', result.error);
+          ensureAppShellChrome().notify(
+            `Couldn't save the changes: ${result.error || 'please try again.'}`,
+            { type: 'error' }
+          );
+          return;
+        }
+        logger.info(`[AdminAcademicPage] Subject "${result.data.name}" updated.`);
+        refresh();
+      },
+      onDelete: (row) => logger.info('[AdminAcademicPage] "Delete" clicked — opening confirmation.', row.subject_code),
+      onCountResourcesForSubject: async (row) => {
+        const result = await getResourcesBySubject(row.id, { activeOnly: false });
+        return result.success ? result.data.length : 0;
+      },
+      // Storage cleanup (architecture plan §10) before the cascade —
+      // see resource.service.js#deleteResourcesForSubject()'s own doc
+      // comment for why this order and why it's best-effort.
+      onDeleteConfirm: async (row) => {
+        const cleanup = await deleteResourcesForSubject(row.id);
+        if (cleanup.success && cleanup.data.failed > 0) {
+          logger.warn(`[AdminAcademicPage] ${cleanup.data.failed} of ${cleanup.data.total} storage file(s) for "${row.name}" could not be deleted — continuing with subject deletion anyway.`);
+        }
+
+        const result = await deleteSubject(row.id);
+        if (!result.success) {
+          logger.warn('[AdminAcademicPage] "Delete" failed:', result.error);
+          ensureAppShellChrome().notify(
+            `Couldn't delete "${row.name}": ${result.error || 'please try again.'}`,
+            { type: 'error' }
+          );
+          return;
+        }
+        logger.info(`[AdminAcademicPage] Subject "${row.name}" deleted.`);
+        refresh();
+      },
     });
   }
 
@@ -314,15 +396,15 @@ export class AdminAcademicPage extends BasePage {
     const header = createElement('div', { classNames: ['admin-page-header'] });
     header.appendChild(createElement('h1', { text: 'Academic Structure' }));
     header.appendChild(createElement('p', {
-      text: 'Manage academic years — semesters and subjects come in a future milestone.',
+      text: 'Manage academic years, semesters, and subjects.',
     }));
 
     layout.contentEl.appendChild(header);
 
-    // Phase 3.5.2B: section nav + the one active content panel below
-    // it. Both live entirely as local state inside this mount() call
-    // — no routing, nothing persisted past unmount(). "Academic
-    // Years" starts active, same as Phase 3.5.2A.
+    // Section nav + the one active content panel below it. Both live
+    // entirely as local state inside this mount() call — no routing,
+    // nothing persisted past unmount(). "Academic Years" starts
+    // active.
     let activeSection = ACADEMIC_SECTIONS[0];
 
     const subNav = createElement('nav', {
@@ -333,8 +415,23 @@ export class AdminAcademicPage extends BasePage {
       },
     });
 
-    let activePanelEl = createAcademicTabPanel(activeSection);
     const navButtonsBySection = new Map();
+    let activePanelEl = null;
+
+    // Milestone 3.3: factored out of the tab-click handler so the
+    // Subjects tab's write callbacks (onAddSubjectSubmit etc., above)
+    // can call this same function after a successful write, rebuilding
+    // this tab with fresh data — the exact same "fetch, build, swap"
+    // path a plain tab-nav click already takes.
+    const renderActiveSection = async () => {
+      const nextPanelEl = await createAcademicTabPanel(activeSection, renderActiveSection);
+      if (activePanelEl) {
+        layout.contentEl.replaceChild(nextPanelEl, activePanelEl);
+      } else {
+        layout.contentEl.appendChild(nextPanelEl);
+      }
+      activePanelEl = nextPanelEl;
+    };
 
     ACADEMIC_SECTIONS.forEach((label) => {
       const button = createAcademicSectionNavButton(label, label === activeSection);
@@ -347,9 +444,7 @@ export class AdminAcademicPage extends BasePage {
           setAcademicSectionNavButtonActive(btn, btnLabel === activeSection);
         });
 
-        const nextPanelEl = createAcademicTabPanel(activeSection);
-        layout.contentEl.replaceChild(nextPanelEl, activePanelEl);
-        activePanelEl = nextPanelEl;
+        renderActiveSection();
       });
 
       navButtonsBySection.set(label, button);
@@ -357,7 +452,7 @@ export class AdminAcademicPage extends BasePage {
     });
 
     layout.contentEl.appendChild(subNav);
-    layout.contentEl.appendChild(activePanelEl);
+    await renderActiveSection();
   }
 
   unmount() {

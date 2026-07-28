@@ -1,35 +1,35 @@
 /**
  * components/vault/ResourceCard.js
  * ─────────────────────────────────────────────────────────────────
- * A single resource card for the student Resource Library (Phase 4.3
- * — Student Resource Library Experience): file-type icon, title,
- * subject, a truncated description preview, category + file-type
- * badges, file size, and upload date. Read-only/display-only —
- * previews and downloads are out of scope for this phase (the same
- * "arrive in a future milestone" boundary
- * pages/admin/AdminResourcesPage.js's own header already draws on
- * the Admin side), so nothing here is a link or button.
+ * A single resource card for the student Vault: file-type icon,
+ * title, subject, a truncated description preview, category +
+ * file-type badges, file size, upload date, and — new in Milestone
+ * 3.3 — a real "Open" link.
  *
- * Also exports createResourceCardSkeleton() — a same-shaped, inert
- * placeholder shown by pages/vault/VaultPage.js while data is
- * loading, kept in this file so the two stay visually in sync if the
- * card layout ever changes.
+ * Milestone 3.3: reads the real resources_with_context row shape
+ * (category_name/category_slug/subject_name/file_type/file_size/
+ * upload_date) instead of the retired mock's camelCase shape. The
+ * one field that ISN'T a raw database column is `publicUrl` — a
+ * caller-computed field (pages/vault/VaultPage.js and
+ * pages/search/SearchPage.js, via
+ * storage.service.js#getPublicUrl()) merged onto each resource before
+ * it reaches this component, exactly the same "resolve, then pass
+ * down as a plain prop" pattern this file already used for category
+ * icon/accent. Neither previously did anything when clicked — closing
+ * that gap was the simplest version the architecture plan §5
+ * describes: a link to the file's public URL, not a full previewer.
  *
  * The category accent (`--card-accent`, tinting the top border and
- * the category badge) reuses models/resource.model.js's own
- * RESOURCE_CATEGORY_META — the exact inline-custom-property
- * convention components/dashboard/ResourcesPage.js and
- * ResourceCategoryPage.js already use for the Admin Resource
- * Manager's cards — rather than inventing a second accent system.
+ * the category badge) now comes from models/resource.model.js's
+ * getCategoryDisplayMeta(slug) — the same rename
+ * ResourceCategoryPage.js's default renderer went through, still the
+ * one accent system every category card in the app shares.
  *
- * The per-file-type icon map below is new (this page's file types
- * are broader than a single category) but reuses the same emoji
- * choices components/dashboard/UploadResourceDialog.js's own private
- * FILE_TYPE_ICONS map already settled on, so a PDF looks like a PDF
- * everywhere in the app. It's redefined here rather than imported
- * because that map is a private, unexported constant inside an Admin
- * Console dialog file — this student-facing component has no reason
- * to depend on admin internals for it.
+ * The per-file-type icon map below is unchanged from before this
+ * milestone — still reuses the same emoji choices
+ * components/dashboard/UploadResourceDialog.js's own private
+ * FILE_TYPE_ICONS map settled on, redefined here for the same reason
+ * as before (that map is private to an Admin Console dialog file).
  *
  * Follows the same convention as every other components/ file: a
  * factory function returning a plain HTMLElement, content-agnostic,
@@ -39,7 +39,7 @@
 
 import { createElement } from '../../utils/dom.js';
 import { formatFileSize, formatDate, formatRelativeTime, truncate } from '../../utils/formatters.js';
-import { RESOURCE_CATEGORY_META } from '../../models/resource.model.js';
+import { getCategoryDisplayMeta } from '../../models/resource.model.js';
 
 const DESCRIPTION_PREVIEW_LENGTH = 120;
 
@@ -65,7 +65,7 @@ function getFileTypeIcon(fileType) {
  * @returns {HTMLElement} <article class="vault-resource-card">
  */
 export function createResourceCard(resource) {
-  const meta = RESOURCE_CATEGORY_META[resource.category] || {};
+  const meta = getCategoryDisplayMeta(resource.category_slug);
 
   const card = createElement('article', {
     classNames: ['vault-resource-card'],
@@ -78,7 +78,7 @@ export function createResourceCard(resource) {
   header.appendChild(createElement('span', {
     classNames: ['vault-card-icon'],
     attrs: { 'aria-hidden': 'true' },
-    text: getFileTypeIcon(resource.fileType),
+    text: getFileTypeIcon(resource.file_type),
   }));
 
   const heading = createElement('div', { classNames: ['vault-card-heading'] });
@@ -86,10 +86,10 @@ export function createResourceCard(resource) {
     classNames: ['vault-card-title'],
     text: resource.title,
   }));
-  if (resource.subjectId) {
+  if (resource.subject_name) {
     heading.appendChild(createElement('p', {
       classNames: ['vault-card-subject'],
-      text: resource.subjectId,
+      text: resource.subject_name,
     }));
   }
   header.appendChild(heading);
@@ -103,40 +103,60 @@ export function createResourceCard(resource) {
     }));
   }
 
-  // ── Badges: category (accent-tinted) + file type (neutral) ──
+  // ── Badges: category (accent-tinted) + file type + archived (all neutral except category) ──
   const badges = createElement('div', { classNames: ['vault-card-badges'] });
   badges.appendChild(createElement('span', {
     classNames: ['vault-card-badge', 'vault-card-badge--category'],
-    text: resource.category,
+    text: resource.category_name,
   }));
-  if (resource.fileType) {
+  if (resource.file_type) {
     badges.appendChild(createElement('span', {
       classNames: ['vault-card-badge', 'vault-card-badge--filetype'],
-      text: resource.fileType.toUpperCase(),
+      text: resource.file_type.toUpperCase(),
+    }));
+  }
+  if (resource.is_archive) {
+    badges.appendChild(createElement('span', {
+      classNames: ['vault-card-badge', 'vault-card-badge--archived'],
+      text: 'Archived',
     }));
   }
   card.appendChild(badges);
 
-  // ── Footer: file size + upload date ──
+  // ── Footer: file size + upload date + Open link ──
   const footer = createElement('div', { classNames: ['vault-card-footer'] });
-  if (Number.isFinite(resource.fileSize) && resource.fileSize > 0) {
+  if (Number.isFinite(resource.file_size) && resource.file_size > 0) {
     footer.appendChild(createElement('span', {
       classNames: ['vault-card-size'],
-      text: formatFileSize(resource.fileSize),
+      text: formatFileSize(resource.file_size),
     }));
   }
-  if (resource.uploadDate) {
-    const relative = formatRelativeTime(resource.uploadDate);
+  if (resource.upload_date) {
+    const relative = formatRelativeTime(resource.upload_date);
     footer.appendChild(createElement('time', {
       classNames: ['vault-card-date'],
       attrs: {
-        datetime: resource.uploadDate,
+        datetime: resource.upload_date,
         ...(relative ? { title: relative } : {}),
       },
-      text: formatDate(resource.uploadDate),
+      text: formatDate(resource.upload_date),
     }));
   }
   card.appendChild(footer);
+
+  if (resource.publicUrl) {
+    const openLink = createElement('a', {
+      classNames: ['vault-card-open'],
+      attrs: {
+        href: resource.publicUrl,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        'aria-label': `Open ${resource.title}`,
+      },
+      text: 'Open →',
+    });
+    card.appendChild(openLink);
+  }
 
   return card;
 }

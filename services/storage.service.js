@@ -407,10 +407,26 @@ export async function deleteResourceFile(path) {
 
   logger.info(`[${SERVICE}.deleteResourceFile] Deleting → ${ACADEMIC_RESOURCES_BUCKET}/${path}`);
 
-  return serviceCall(
+  const result = await serviceCall(
     () => client.storage.from(ACADEMIC_RESOURCES_BUCKET).remove([path]),
     `${SERVICE}.deleteResourceFile`
   );
+
+  // Supabase Storage's remove() doesn't error on a path that's already
+  // missing — with no "stat" endpoint (see resourceFileExists() below),
+  // it resolves with { data: [], error: null }, the same shape as any
+  // other successful call, just with nothing in the removed-objects
+  // list. Left unchecked, that reads as "Storage delete succeeded" to
+  // every caller (deleteResourceCompletely() in resource.service.js
+  // included), which would then go on to delete the DB row too —
+  // quietly finishing off an already-broken reference instead of
+  // surfacing that the file was never there to delete.
+  if (result.success && (!result.data || result.data.length === 0)) {
+    logger.warn(`[${SERVICE}.deleteResourceFile] No object found at "${path}" — nothing was deleted.`);
+    return fail('The file was not found in Storage — it may have already been removed.', 'not_found');
+  }
+
+  return result;
 }
 
 // ─── Existence & metadata ──────────────────────────────────────────

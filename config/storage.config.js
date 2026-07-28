@@ -4,8 +4,8 @@
  * Milestone 3.4B — Storage Architecture for Academic Resources.
  *
  * Centralised configuration for the dedicated Supabase Storage bucket
- * that holds every academic resource file (PDF / DOCX / PPTX / ZIP /
- * JPG / JPEG / PNG).
+ * that holds every academic resource file (PDF / DOC / DOCX / PPT /
+ * PPTX / XLS / XLSX / ZIP / JPG / JPEG / PNG).
  *
  * WHY A SEPARATE FILE
  * ───────────────────
@@ -57,16 +57,23 @@ export const RESOURCE_STATUS_LIST = Object.freeze(Object.values(RESOURCE_STATUS_
 // ─── Allowed file types ───────────────────────────────────────────
 
 /**
- * Centralised allow-list for academic resource uploads, per the
- * Milestone 3.4B spec. Intentionally narrower than the legacy
- * APP_CONFIG.allowedUploadExtensions / resources.file_type CHECK
- * constraint (both of which also allow doc/ppt/xls/xlsx) — those are
- * left untouched; this list is the authoritative one for anything
- * that calls services/core/fileValidation.js.
+ * Centralised allow-list for academic resource uploads.
+ *
+ * Milestone 3.3 (§2.3 file-type consolidation): this is now the ONE
+ * canonical list, matching the widest of the four lists that used to
+ * disagree — the `resources.file_type` CHECK constraint (migration
+ * 005). config/app.config.js re-exports this same array instead of
+ * keeping its own copy; the storage bucket's `allowed_mime_types`
+ * (migration 006/008) and UploadResourceDialog.js's
+ * SUPPORTED_RESOURCE_EXTENSIONS both derive from it too — the latter
+ * as a prop passed down from pages/admin/AdminResourcesPage.js rather
+ * than a direct import, so that dialog stays content-agnostic (see
+ * its own header) — so there is exactly one place to add a future
+ * file type.
  * @readonly
  */
 export const ALLOWED_RESOURCE_EXTENSIONS = Object.freeze([
-  'pdf', 'docx', 'pptx', 'jpg', 'jpeg', 'png', 'zip',
+  'pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'zip', 'jpg', 'jpeg', 'png',
 ]);
 
 /**
@@ -78,8 +85,12 @@ export const ALLOWED_RESOURCE_EXTENSIONS = Object.freeze([
  */
 export const EXTENSION_MIME_MAP = Object.freeze({
   pdf:  ['application/pdf'],
+  doc:  ['application/msword'],
   docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ppt:  ['application/vnd.ms-powerpoint'],
   pptx: ['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+  xls:  ['application/vnd.ms-excel'],
+  xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
   jpg:  ['image/jpeg'],
   jpeg: ['image/jpeg'],
   png:  ['image/png'],

@@ -1,32 +1,39 @@
 /**
  * components/vault/ResourceToolbar.js
  * ─────────────────────────────────────────────────────────────────
- * Search + filter + sort controls for the student Resource Library
- * (Phase 4.3 — Student Resource Library Experience). Purely
+ * Search + filter + sort controls for the student Vault. Purely
  * presentational: it owns its own DOM and wires up native <input>/
  * <select> events, but every filter/sort decision is made by the
- * caller (pages/vault/VaultPage.js) — this component only reports
- * "here is the full current state" via a single onChange(state)
- * call, the same "collect everything, hand it back once" shape
- * components/dashboard/UploadResourceDialog.js's own onSubmit(values)
- * uses, just fired on every change instead of once on submit.
+ * caller (pages/vault/VaultPage.js, pages/search/SearchPage.js) —
+ * this component only reports "here is the full current state" via a
+ * single onChange(state) call, the same "collect everything, hand it
+ * back once" shape components/dashboard/UploadResourceDialog.js's own
+ * onSubmit(values) uses, just fired on every change instead of once
+ * on submit.
  *
- * The Category select's options come from
- * models/resource.model.js#RESOURCE_CATEGORY_LIST — the app's one
- * fixed category vocabulary, already used by the Admin Resource
- * Manager and reused here rather than re-declared. Subject and File
- * Type have no such fixed vocabulary (Subject is free text — see
- * UploadResourceDialog.js's own Subject field — and file types vary
- * with whatever's actually in the library), so their options are
- * supplied by the caller via setFilterOptions() once the real
- * resource list is known, instead of being hardcoded here.
+ * The Category select's options are supplied by the caller as
+ * `{value, label}` pairs (real category id/slug + name from
+ * services/resource.service.js#getCategories(), merged with
+ * models/resource.model.js's icon/accent elsewhere in the UI, though
+ * this toolbar itself only needs the name) — this component has no
+ * fixed category vocabulary of its own, same as Subject and File
+ * Type, whose options are supplied by the caller via
+ * setFilterOptions() once the real resource list is known.
+ *
+ * Milestone 3.3 (§5): `showSearch` and `showCategoryFilter` (both
+ * default `true`) let a caller omit either control while reusing
+ * everything else here unchanged — used by VaultPage.js's new
+ * category-detail view, which drops both (you're already inside one
+ * category, and free-text search across the whole library is the
+ * dedicated Search page's job, not this one's — see the architecture
+ * plan §5's "Navigation context" discussion). The two fields are
+ * still always created either way, just not appended to the DOM when
+ * hidden, so currentState()/setState() need no special-casing.
  *
  * The search input is debounced (utils/dom.js#debounce) so typing
  * doesn't re-render the results grid on every keystroke. Filters and
  * sort fire on `change` immediately, since those are discrete,
- * infrequent choices rather than a keystroke stream — see the
- * Performance section of the Phase 4.3 spec ("avoid unnecessary DOM
- * updates").
+ * infrequent choices rather than a keystroke stream.
  *
  * Follows the same convention as every other components/ file: a
  * factory function returning a handle object (not just a bare
@@ -90,7 +97,9 @@ function setSelectOptions(select, options) {
 
 /**
  * @param {{
- *   categoryOptions: string[],
+ *   categoryOptions?: (string|{value: string, label: string})[],
+ *   showSearch?: boolean,
+ *   showCategoryFilter?: boolean,
  *   onChange: (state: { search: string, category: string, subject: string, fileType: string, sort: string }) => void,
  * }} props
  * @returns {{
@@ -99,7 +108,7 @@ function setSelectOptions(select, options) {
  *   setState: (state: { search?: string, category?: string, subject?: string, fileType?: string, sort?: string }) => void,
  * }}
  */
-export function createResourceToolbar({ categoryOptions = [], onChange } = {}) {
+export function createResourceToolbar({ categoryOptions = [], showSearch = true, showCategoryFilter = true, onChange } = {}) {
   const root = createElement('div', { classNames: ['vault-toolbar'] });
 
   // ── Search ──
@@ -131,14 +140,14 @@ export function createResourceToolbar({ categoryOptions = [], onChange } = {}) {
   clearBtn.hidden = true;
   searchField.appendChild(searchInput);
   searchField.appendChild(clearBtn);
-  root.appendChild(searchField);
+  if (showSearch) root.appendChild(searchField);
 
   // ── Filters + sort ──
   const filterRow = createElement('div', { classNames: ['vault-filters'] });
 
   const categoryField = createFilterField({ id: 'vault-filter-category', label: 'Category', allLabel: 'All Categories' });
   setSelectOptions(categoryField.select, categoryOptions);
-  filterRow.appendChild(categoryField.field);
+  if (showCategoryFilter) filterRow.appendChild(categoryField.field);
 
   const subjectField = createFilterField({ id: 'vault-filter-subject', label: 'Subject', allLabel: 'All Subjects' });
   filterRow.appendChild(subjectField.field);

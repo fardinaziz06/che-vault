@@ -1,74 +1,59 @@
 /**
  * pages/search/SearchPage.js
  * ─────────────────────────────────────────────────────────────────
- * Controller for the standalone Search page (`/search`).
+ * Controller for the standalone Search page (`/search`) — a flat,
+ * cross-library, toolbar-filtered grid, deliberately NOT the
+ * category-card hub pages/vault/VaultPage.js's unscoped landing view
+ * became this milestone (see that file's header): this page's whole
+ * purpose is browsing/searching *across* every category and subject
+ * at once, so a per-category drill-down would work against that,
+ * not with it.
  *
- * BUG FIX — the page was stuck forever on the "Loading search…"
- * placeholder in pages/search/index.html. Root cause: mount() below
- * was still the original empty stub — it never touched `container`,
- * so the placeholder was never replaced. (Router, imports, and route
- * registration were all already correct; page.mount(root) *was*
- * being called successfully — it just didn't do anything.)
+ * Milestone 3.3 (§7 — search preparation): the data source is real
+ * now (services/resource.service.js#getResources()) instead of
+ * services/resourceLibrary.service.js's mock — same "fetch the full
+ * (real) set once, then filter/sort entirely client-side on every
+ * toolbar change" pattern this page already had, and the same one
+ * VaultPage.js's own semester-scoped view kept for the same reasons
+ * (see that file's filterAndSortResources() doc comment). Includes
+ * archived resources (no is_archive filter on the fetch) — a search
+ * page searching only *part* of the library would be a worse search
+ * page.
  *
- * Per spec this does not rebuild Search. It reuses the exact
- * search/filter/sort implementation that already works correctly in
- * pages/vault/VaultPage.js — same toolbar
- * (components/vault/ResourceToolbar.js), same card rendering
- * (components/vault/ResourceCard.js), same data source
- * (services/resourceLibrary.service.js), same empty state
- * (components/common/EmptyState.js). filterAndSortResources() below
- * is copied rather than imported only because VaultPage.js keeps it
- * as a private, unexported function and this fix must not modify any
- * other page — the algorithm itself is unchanged.
+ * services/search.service.js's real, FTS-backed searchResources() —
+ * shipped this same milestone, see that file's own header — is
+ * deliberately NOT called from here yet. Wiring a network search
+ * call to fire per keystroke (debounced or not) is a real UX
+ * redesign (loading states mid-search, request races on fast typing,
+ * losing the instant client-side responsiveness this page already
+ * has), not a drop-in swap, and the milestone's own scope names this
+ * "search *preparation*" — the database column and the service
+ * function existing and being correct, ready for a future milestone
+ * to design that UI around. Recorded as deliberately deferred, not
+ * silently skipped — see the architecture plan §7 and this
+ * milestone's final report for the full reasoning.
  *
- * Addendum — Milestone 2.3 (Single Page Application Conversion): Part 7
- * ("Navigation Memory") applies here the same way it does in
- * pages/vault/VaultPage.js — see that file's own Milestone 2.3 addendum
- * for the full reasoning. Search has no deep-link query params to give
- * priority to (unlike Vault's ?category=/?semester=/?year=/?sort=, this
- * page has never read any), so the restore here is unconditional: this
- * tab's remembered Search filters apply every time the page is entered,
- * under services/navigationState.service.js's OWN 'search' namespace —
- * kept separate from Vault's 'vault' namespace since the two pages
- * already keep fully independent `state` shapes (see the header note
- * above on why filterAndSortResources() is copied rather than shared).
- * Addendum — Final Stabilization & Acceptance Testing Sprint (Part 1,
- * Part 2): two fixes.
- *   1. Root-cause fix for "Vault -> Search -> Back" rendering nothing:
- *      see config/routes.config.js's field reference and
- *      services/router.service.js's header for the full chain of
- *      cause and effect — nothing in this file was the cause, so
- *      nothing here needed to change for that part.
- *   2. Dead-end fix: this page had no way back to Vault or Home in its
- *      *own* markup — pages/search/index.html's static "Back to Vault"
- *      link (see that file) only exists on a fresh document load of
- *      that exact file, and is silently absent whenever this page is
- *      reached via a client-side swap from Vault instead (the router
- *      only swaps `#library-app`'s contents; it never re-inserts a
- *      target route's surrounding static shell HTML). In that case —
- *      the very case this sprint's own repro steps describe — this
- *      page had *no* visible way out at all except the browser's Back
- *      button. SEARCH_HUB_LINKS/createSearchHubNav() below are
- *      VaultPage.js's own VAULT_HUB_LINKS/createVaultHubNav(),
- *      duplicated with 'search' marked current instead of 'dashboard'
- *      — same reasoning as filterAndSortResources() above for why this
- *      is copied rather than imported (VaultPage.js keeps its version
- *      private, and this fix must not modify that other page). The
- *      Home link is new in both files — see VaultPage.js's own mount()
- *      for that addition's full reasoning.
+ * filterAndSortResources() below and the one in VaultPage.js are
+ * still two independent copies (not shared/imported), same as
+ * before this milestone — same file-scoped-privacy reasoning that
+ * file's own doc comment already gives, now updated for the real
+ * resources_with_context field names both copies read.
  * ─────────────────────────────────────────────────────────────────
  */
 
 import { BasePage } from '../common/BasePage.js';
 import { createElement, removeChildren } from '../../utils/dom.js';
-import { getLibraryResources } from '../../services/resourceLibrary.service.js';
-import { RESOURCE_CATEGORY_LIST } from '../../models/resource.model.js';
+import { getCategories, getResources, getPublicUrl } from '../../services/index.js';
+import { ACADEMIC_RESOURCES_BUCKET } from '../../config/storage.config.js';
+import { ARCHIVE_VIRTUAL_CATEGORY } from '../../models/resource.model.js';
 import { createResourceToolbar } from '../../components/vault/ResourceToolbar.js';
 import { createResourceCard, createResourceCardSkeleton } from '../../components/vault/ResourceCard.js';
 import { createEmptyState } from '../../components/common/EmptyState.js';
 import { saveFilterState, getFilterState } from '../../services/navigationState.service.js';
+import { logger } from '../../utils/logger.js';
 
 const SKELETON_COUNT = 8;
+const ARCHIVE_SENTINEL = ARCHIVE_VIRTUAL_CATEGORY.slug;
 const DEFAULT_STATE = Object.freeze({ search: '', category: '', subject: '', fileType: '', sort: 'newest' });
 
 /**
@@ -119,20 +104,27 @@ function createSearchHubNav() {
 }
 
 /**
- * Identical to pages/vault/VaultPage.js's own (private) helper of the
- * same name — see this file's header for why it's duplicated instead
- * of imported.
+ * Identical in shape to pages/vault/VaultPage.js's own (private)
+ * helper of the same name — see this file's header for why it's
+ * duplicated instead of imported, and that file's own copy for the
+ * full field-mapping reasoning (real resources_with_context columns,
+ * ARCHIVE_SENTINEL matching is_archive instead of category_slug).
  */
 function filterAndSortResources(resources, state) {
   const query = state.search.trim().toLowerCase();
 
   const filtered = resources.filter((resource) => {
-    if (state.category && resource.category !== state.category) return false;
-    if (state.subject && resource.subjectId !== state.subject) return false;
-    if (state.fileType && resource.fileType !== state.fileType) return false;
+    if (state.category) {
+      const matches = state.category === ARCHIVE_SENTINEL
+        ? Boolean(resource.is_archive)
+        : resource.category_slug === state.category;
+      if (!matches) return false;
+    }
+    if (state.subject && resource.subject_id !== state.subject) return false;
+    if (state.fileType && resource.file_type !== state.fileType) return false;
 
     if (query) {
-      const haystack = `${resource.title} ${resource.subjectId || ''} ${resource.category}`.toLowerCase();
+      const haystack = `${resource.title} ${resource.subject_name || ''} ${resource.category_name || ''}`.toLowerCase();
       if (!haystack.includes(query)) return false;
     }
 
@@ -142,12 +134,12 @@ function filterAndSortResources(resources, state) {
   return filtered.slice().sort((a, b) => {
     switch (state.sort) {
       case 'oldest':
-        return new Date(a.uploadDate) - new Date(b.uploadDate);
+        return new Date(a.upload_date) - new Date(b.upload_date);
       case 'az':
         return a.title.localeCompare(b.title);
       case 'newest':
       default:
-        return new Date(b.uploadDate) - new Date(a.uploadDate);
+        return new Date(b.upload_date) - new Date(a.upload_date);
     }
   });
 }
@@ -161,10 +153,8 @@ export class SearchPage extends BasePage {
     removeChildren(container);
 
     let allResources = [];
-    // Milestone 2.3 — see this file's own addendum up top.
     let state = { ...DEFAULT_STATE, ...getFilterState('search') };
 
-    /** Milestone 2.3 — call after every `state =` reassignment below. */
     function persistState() {
       saveFilterState('search', state);
     }
@@ -173,8 +163,6 @@ export class SearchPage extends BasePage {
 
     // ── Header ──
     const header = createElement('header', { classNames: ['vault-header'] });
-    // Final Stabilization sprint, Part 2 — see this file's header and
-    // pages/vault/VaultPage.js's matching mount() comment.
     header.appendChild(createElement('a', {
       classNames: ['vault-home-link'],
       attrs: { href: '/', 'aria-label': 'ChE Vault home' },
@@ -189,16 +177,22 @@ export class SearchPage extends BasePage {
       text: 'Find lecture notes, textbooks, past papers, and more from across the Vault.',
     }));
 
-    // ── Hub navigation (Final Stabilization sprint, Part 2) — see
-    // SEARCH_HUB_LINKS above. Same .vault-header-row slot VaultPage.js
-    // uses, so the two pages share one consistent shell layout. ──
     const hubNav = createSearchHubNav();
     const headerRow = createElement('div', { classNames: ['vault-header-row'] }, [header, hubNav]);
     page.appendChild(headerRow);
 
-    // ── Toolbar (search + filters + sort) — the existing working Search implementation ──
+    // ── Toolbar (search + filters + sort) ──
+    const categoriesResult = await getCategories();
+    if (!categoriesResult.success) {
+      logger.warn('[SearchPage] Failed to load categories:', categoriesResult.error);
+    }
+    const categoryOptions = [
+      ...(categoriesResult.success ? categoriesResult.data : []).map((c) => ({ value: c.slug, label: c.name })),
+      { value: ARCHIVE_VIRTUAL_CATEGORY.slug, label: ARCHIVE_VIRTUAL_CATEGORY.name },
+    ];
+
     const toolbar = createResourceToolbar({
-      categoryOptions: RESOURCE_CATEGORY_LIST,
+      categoryOptions,
       onChange: (nextState) => {
         state = nextState;
         persistState();
@@ -206,9 +200,6 @@ export class SearchPage extends BasePage {
       },
     });
     page.appendChild(toolbar.el);
-    // Milestone 2.3 — reflects a remembered filter (see above) in the
-    // controls themselves; harmless no-op when state is still exactly
-    // DEFAULT_STATE, same as VaultPage.js's identical call.
     toolbar.setState(state);
 
     // ── Status line — also the aria-live announcer for loading/result counts ──
@@ -256,22 +247,31 @@ export class SearchPage extends BasePage {
       statusEl.textContent = `Showing ${visible.length} of ${total} resource${total === 1 ? '' : 's'}`;
     }
 
-    // ── Loading state: skeleton cards while the (mock) fetch is in flight ──
+    // ── Loading state: skeleton cards while the fetch is in flight ──
     for (let i = 0; i < SKELETON_COUNT; i += 1) {
       gridEl.appendChild(createResourceCardSkeleton());
     }
 
-    // ── Fetch (mock, simulated latency — see resourceLibrary.service.js) ──
-    const { data } = await getLibraryResources();
-    allResources = data || [];
+    // ── Fetch — every active resource, archived included (see this file's header) ──
+    const result = await getResources({ activeOnly: true });
+    if (!result.success) {
+      logger.warn('[SearchPage] Failed to load resources:', result.error);
+    }
+    allResources = await Promise.all(
+      (result.success ? result.data : []).map(async (resource) => ({
+        ...resource,
+        publicUrl: await getPublicUrl(ACADEMIC_RESOURCES_BUCKET, resource.storage_path),
+      }))
+    );
     gridEl.removeAttribute('aria-busy');
 
     // Subject / File Type options are derived from the actual data,
-    // same as VaultPage.js, so a dropdown never offers a choice that
-    // would always return zero results.
-    const subjects = [...new Set(allResources.map((r) => r.subjectId).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b));
-    const fileTypes = [...new Set(allResources.map((r) => r.fileType).filter(Boolean))]
+    // so a dropdown never offers a choice that would always return
+    // zero results.
+    const subjects = [...new Map(allResources.map((r) => [r.subject_id, r.subject_name]).filter(([id]) => id)).entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    const fileTypes = [...new Set(allResources.map((r) => r.file_type).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b));
     toolbar.setFilterOptions({ subjects, fileTypes });
 
@@ -281,8 +281,7 @@ export class SearchPage extends BasePage {
   unmount() {
     // Nothing to tear down: no timers or subscriptions outlive mount()
     // beyond ResourceToolbar.js's own debounce, which is a plain
-    // setTimeout scoped to elements discarded along with `container`
-    // — same reasoning as VaultPage.js's own unmount().
+    // setTimeout scoped to elements discarded along with `container`.
   }
 }
 

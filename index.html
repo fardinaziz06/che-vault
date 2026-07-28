@@ -2179,10 +2179,10 @@ body.is-entering-vault{
     <div>
       <div class="footer-col-title">Resources</div>
       <ul class="footer-links">
-        <li><a href="/pages/vault?category=Class%20Notes">Lecture Notes</a></li>
-        <li><a href="/pages/vault?category=Semester%20Questions">Past Papers</a></li>
-        <li><a href="/pages/vault?category=Books">Textbooks</a></li>
-        <li><a href="/pages/vault?category=Lab%20Reports">Lab Manuals</a></li>
+        <li><a href="/pages/vault?category=class_notes">Lecture Notes</a></li>
+        <li><a href="/pages/vault?category=semester_questions">Past Papers</a></li>
+        <li><a href="/pages/vault?category=books">Textbooks</a></li>
+        <li><a href="/pages/vault?category=lab">Lab Manuals</a></li>
       </ul>
     </div>
     <div>
@@ -4013,19 +4013,24 @@ const isTouchDevice = () => window.matchMedia('(pointer:coarse)').matches;
   // Final Stabilization sprint, Part 10 ("do not pretend resources
   // exist"): count/pct below used to be placeholder numbers (24-36
   // resources per semester, 220 total) with no connection to the real
-  // data — services/resourceLibrary.service.js's actual mock dataset
-  // has 29 resources total, most semesters in the single digits. That
-  // mismatch wasn't unique to 7th/8th (this sprint's specific prompt)
-  // — all eight were equally fictional — so all eight are corrected
-  // here, verified by counting semesterId occurrences in that file
-  // directly (`grep -c` on each label) rather than re-guessed. This
-  // page has no build step and doesn't import services/*.js as ES
-  // modules anywhere (a page-wide change that isn't, itself, what this
-  // sprint's spec calls for), so these are plain literals, the same
-  // way the STATS section below is now fixed to be too — kept honest
-  // by being verified, not by being wired live. If
-  // resourceLibrary.service.js's mock dataset changes, these need a
-  // matching manual update, same as that section does.
+  // data. At the time, services/resourceLibrary.service.js's mock
+  // dataset had 29 resources total, most semesters in the single
+  // digits, and these were hand-corrected to match it (verified with
+  // `grep -c` on that file, not re-guessed).
+  //
+  // Milestone 3.3 update: resourceLibrary.service.js (along with the
+  // rest of the mock resource layer) has been retired — real resource
+  // data now lives in Supabase (services/resource.service.js). This
+  // page still has no build step and still doesn't import services/*.js
+  // as ES modules anywhere (unchanged, deliberate), so the numbers
+  // below are now plain, fully-static literals with nothing left to
+  // verify them against at all, mock or real — necessarily less
+  // accurate than before this milestone, not more. Wiring this page to
+  // a live count is a genuinely different, larger change (this page
+  // adopting the services layer, which it has deliberately never done)
+  // than reconciling a stale comment, and is out of Milestone 3.3's
+  // scope — see that milestone's final report for the explicit
+  // deferral.
   // pct is count's share of the richest semester's count (3rd/5th, 7
   // each) — a relative "how much is here so far" indicator, not a
   // percentage of some fixed target (no such target exists anywhere
@@ -4060,28 +4065,39 @@ const isTouchDevice = () => window.matchMedia('(pointer:coarse)').matches;
    QUICK RESOURCES
 ════════════════════════════════════════ */
 (function(){
-  // The 7 real resource categories (models/resource.model.js
-  // RESOURCE_CATEGORY_LIST) — these are what Vault's category filter
-  // actually understands, so they're the only labels that can honestly
-  // promise "apply the corresponding filter" per the Milestone 2.1 spec.
-  // Milestone 2.2, Part 2: Search added as an 8th pill — the spec lists
-  // it alongside these in its "Resource Navigation" examples, but it
-  // isn't a category (there's no Vault filter for it), so it carries an
-  // explicit `href` straight to the Search page instead of going
-  // through the `?category=` pattern the other 7 share.
+  // The 6 real resource categories (services/resource.service.js
+  // #getCategories()) plus Archive — these are what Vault's category
+  // filter actually understands, so they're the only labels that can
+  // honestly promise "apply the corresponding filter" per the
+  // Milestone 2.1 spec. Milestone 2.2, Part 2: Search added as an 8th
+  // pill — the spec lists it alongside these in its "Resource
+  // Navigation" examples, but it isn't a category (there's no Vault
+  // filter for it), so it carries an explicit `href` straight to the
+  // Search page instead of going through the `?category=` pattern the
+  // other 7 share.
+  //
+  // Milestone 3.3 fix: `slug` is new. VaultPage.js's ?category= deep
+  // link now validates against real category *slugs*
+  // (services/resource.service.js#getCategories(), plus the
+  // synthetic 'archive' — see models/resource.model.js), not display
+  // labels — this row's hrefs used to pass `label` straight through
+  // (`?category=Books`, `?category=Lab%20Reports`), which the real
+  // validation now silently rejects, since 'Books' !== 'books'. Every
+  // pill link below was landing on the generic Vault hub instead of
+  // its intended category until this fix.
   const pills = [
-    {label:'Books',              col:'#378ADE'},
-    {label:'Class Notes',        col:'#5DCAA5'},
-    {label:'Provided Copies',    col:'#4ECDC4'},
-    {label:'CT Questions',       col:'#9B8CF0'},
-    {label:'Semester Questions', col:'#D4537E'},
-    {label:'Lab Reports',        col:'#EF9F27'},
-    {label:'Archive',            col:'#F0C419'},
+    {label:'Books',              slug:'books',              col:'#378ADE'},
+    {label:'Class Notes',        slug:'class_notes',        col:'#5DCAA5'},
+    {label:'Provided Copies',    slug:'provided_copies',    col:'#4ECDC4'},
+    {label:'CT Questions',       slug:'ct_questions',       col:'#9B8CF0'},
+    {label:'Semester Questions', slug:'semester_questions', col:'#D4537E'},
+    {label:'Lab Reports',        slug:'lab',                col:'#EF9F27'},
+    {label:'Archive',            slug:'archive',            col:'#F0C419'},
     {label:'Search',             col:'#E2434A', href:'/pages/search'},
   ];
   const row = document.getElementById('resource-row');
   row.innerHTML = pills.map(p => {
-    const href = p.href || `/pages/vault?category=${encodeURIComponent(p.label)}`;
+    const href = p.href || `/pages/vault?category=${encodeURIComponent(p.slug)}`;
     return `
     <a href="${href}" class="resource-pill js-enter-vault">
       <span class="pill-dot" style="background:${p.col}"></span>
@@ -4165,12 +4181,21 @@ const isTouchDevice = () => window.matchMedia('(pointer:coarse)').matches;
   // Final Stabilization sprint, Part 10 — same issue as the semester
   // grid above and the same fix philosophy: 'Study materials' and
   // 'Courses indexed' both assert Vault content inventory directly
-  // (resources, subjects), so — like the semester grid — they're
-  // corrected here against services/resourceLibrary.service.js's real
-  // mock dataset (29 resources total, 15 distinct subjects; verified
-  // by counting, not re-guessed). 'Semesters covered' (8) was already
-  // accurate — RUET ChE's programme genuinely has 8, confirmed against
-  // config/academic.config.js — and is unchanged.
+  // (resources, subjects), so — like the semester grid — they were
+  // corrected against services/resourceLibrary.service.js's mock
+  // dataset at the time (29 resources total, 15 distinct subjects;
+  // verified by counting, not re-guessed). 'Semesters covered' (8) was
+  // already accurate — RUET ChE's programme genuinely has 8, confirmed
+  // against config/academic.config.js — and is unchanged.
+  //
+  // Milestone 3.3 update: same as the semester grid above —
+  // resourceLibrary.service.js is gone, real data now lives in
+  // Supabase, and this page still deliberately doesn't import
+  // services/*.js, so 'Study materials' (29) and 'Courses indexed'
+  // (15) are now plain literals with nothing left to verify them
+  // against. Left as-is rather than guessed at again; see this
+  // milestone's final report for the same deferral reasoning as the
+  // semester grid above.
   //
   // 'Students served', 'Satisfaction rate', and 'Contributors' are
   // deliberately NOT changed here: unlike the four above, none of them

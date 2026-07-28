@@ -28,6 +28,45 @@ code, pre {
   outline-offset: 2px;
 }
 
+/**
+ * ─── Scrollbars — Sprint 1 (Archive System), Phase 4 ──────────────
+ * index.html (the homepage) has always styled its own scrollbars —
+ * see its embedded <style>'s "Premium scrollbar" block — but that
+ * styling lives only in the homepage's own inline CSS (see this
+ * file's own header: homepage keeps its embedded reset/styles
+ * untouched, nothing here is shared with it). Every OTHER page —
+ * every Admin Console page including Archive Manager, Vault, Search,
+ * every auth page — loads this file instead and never got the same
+ * treatment, so any of them showing a scrollbar fell back to each
+ * browser's plain default (light) one against this otherwise fully
+ * dark theme. Values copied 1:1 from index.html's own rule so it's
+ * one visual language, not a new one — just finally shared.
+ */
+::-webkit-scrollbar {
+  width: 3px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  transition: background 0.2s;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Firefox has no ::-webkit-scrollbar support — these two standard
+   properties are its equivalent, same colors as immediately above. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

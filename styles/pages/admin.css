@@ -762,6 +762,113 @@
   letter-spacing: 0.02em;
 }
 
+/* Milestone 3.3.9 — the "Open" link (ResourceCategoryPage.js's
+   createResourceListItem(), also reused by AdminArchivePage.js via
+   createInertResourceList()) had no CSS anywhere and was rendering as
+   a bare, default-underlined browser link. Styled as a low-emphasis
+   secondary action so a list of many rows doesn't read as a wall of
+   buttons — same recipe as .academic-action-btn--edit above (border +
+   transparent fill, --blue tint on hover), just on an <a> instead of
+   a <button>.
+
+   Delete Resource workflow — createResourceListItem() now wraps Open
+   (and, Admin Resource Manager only, a new Delete button below) in
+   the .resources-list-item-actions group immediately below, which now
+   owns the flex:none + align-self:center positioning this rule used
+   to hold directly; a single-child flex wrapper with no padding/
+   border of its own sizes to exactly its child, so AdminArchivePage.js's
+   Open-only rows (createInertResourceList(visible) never passes
+   onDelete) still render pixel-identical to before. */
+.resources-list-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  align-self: center;
+}
+
+.resources-list-item-open {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--blue);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.resources-list-item-open:hover,
+.resources-list-item-open:focus-visible {
+  background: rgba(55, 138, 222, 0.12);
+  border-color: rgba(55, 138, 222, 0.35);
+}
+
+/* Same recipe as .resources-list-item-open immediately above — just
+   on a <button> (so its own font-family/cursor need resetting) and
+   --red instead of --blue, the exact .academic-action-btn--delete
+   recipe SubjectsPanel.js/SemestersPanel.js's own row-level Delete
+   buttons already use, applied here for the same action in the
+   Resource Manager. */
+.resources-list-item-delete {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--red);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.resources-list-item-delete:hover,
+.resources-list-item-delete:focus-visible {
+  background: rgba(226, 67, 74, 0.12);
+  border-color: rgba(226, 67, 74, 0.35);
+}
+
+/* Sprint 1 (Archive System), Phase 2/3/4 — Archive (Resource Manager
+   rows) and Restore (Archive Manager rows) never appear on the same
+   row as each other, but both reuse this exact same recipe as
+   .resources-list-item-delete immediately above, just in --teal
+   instead of --red: unlike Delete, neither is destructive (Archive
+   is reversed by Restore, and vice versa), so they get the app's
+   "constructive action" color already established for AddSemesterDialog.js's
+   submit button and .admin-nav-link.is-active, not the red danger one. */
+.resources-list-item-archive,
+.resources-list-item-restore {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--teal);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.resources-list-item-archive:hover,
+.resources-list-item-archive:focus-visible,
+.resources-list-item-restore:hover,
+.resources-list-item-restore:focus-visible {
+  background: rgba(93, 202, 165, 0.12);
+  border-color: rgba(93, 202, 165, 0.35);
+}
+
 /* ─── Resource Upload (Phase 4.2 — Resource Upload System) ────────
    components/dashboard/ResourcesPage.js's new hub header (title +
    "Upload Resource") and the matching button

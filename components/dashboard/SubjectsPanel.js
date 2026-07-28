@@ -1,93 +1,60 @@
 /**
  * components/dashboard/SubjectsPanel.js
  * ─────────────────────────────────────────────────────────────────
- * "Subjects" management panel for the Academic Manager page
- * (Phase 3.5.4A — Subject Management UI). UI only: a table of
- * subjects with placeholder Edit/Delete actions and an "Add Subject"
- * button. No data fetching, no CRUD, no validation, no forms — those
- * are explicitly out of scope for this phase. See
- * pages/admin/AdminAcademicPage.js, the controller that renders this
- * and owns the (placeholder) data + click callbacks.
+ * "Subjects" management panel for the Academic Manager page.
+ *
+ * Milestone 3.3 (§3.3.2 — "wire Subjects to the real
+ * academic.service.js, retiring that panel's local-state mock", the
+ * architecture plan's own §11 wording): this panel no longer keeps
+ * its own local, in-memory copy of the subject list. `subjects` now
+ * comes from a real services/academic.service.js#getAllSubjects()
+ * call every time this panel is (re)built, and every mutation
+ * (Add/Edit/Delete) is a real database write — but this file still
+ * imports no services/*.service.js itself, same convention as
+ * ResourcesPage.js/ResourceCategoryPage.js: pages/admin/AdminAcademicPage.js,
+ * the controller, does every fetch and every write, and simply
+ * rebuilds this whole panel with fresh data once a write succeeds
+ * (the same "controller re-fetches, replaces the active panel"
+ * pattern pages/admin/AdminResourcesPage.js already uses for its own
+ * hub/category swap). That's *why* this panel has no local state to
+ * reconcile the way it used to: there is nothing to keep in sync
+ * with a server it doesn't talk to, because the controller always
+ * hands it an up-to-date `subjects` prop after every change.
+ *
+ * `semesters` is new: the Add/Edit dialogs' Semester field is now a
+ * real dependent select (semester UUID, not a display label), and
+ * needs the full semester list to populate it — see
+ * AddSubjectDialog.js / EditSubjectDialog.js's own headers.
+ *
+ * `onAddSubjectSubmit` / `onEditSubmit` / `onDeleteConfirm` are now
+ * async — each performs a real write and, on success, the controller
+ * refreshes this tab; the dialog has already closed itself in every
+ * case (unchanged from before this milestone). A failed write now
+ * surfaces via a toast (Milestone 3.3.9 —
+ * pages/admin/AdminAcademicPage.js's three handlers call
+ * ensureAppShellChrome().notify() on failure, the same fix and the
+ * same notification channel pages/admin/AdminResourcesPage.js#
+ * handleUploadSubmit() got this same milestone, for the same reason:
+ * a console-only failure with the dialog already closed left no
+ * on-screen sign anything had gone wrong).
+ * `onCountResourcesForSubject` is new: resolves the resource count
+ * shown in the delete-confirmation warning (architecture plan §10 —
+ * deleting a subject cascades to its resources' database rows; see
+ * `onDeleteConfirm`'s own doc comment for the storage-cleanup half of
+ * that).
+ *
+ * Table gains a seventh column, Status (Active/Inactive, from the
+ * real subjects.is_active) — the previous six-column layout had
+ * nowhere to show it even though the Add/Edit dialogs already
+ * collected it; see those files' own headers.
  *
  * Follows the same convention as AcademicYearsPanel.js /
  * SemestersPanel.js: a factory function returning a plain
- * HTMLElement, content-agnostic (data + callbacks come in as props),
- * no services/*.service.js imports — services/academic.service.js
- * already has real createSubject/updateSubject/deleteSubject calls,
- * but wiring them up is explicitly left to a future milestone.
+ * HTMLElement, content-agnostic (data + callbacks come in as props).
  *
- * Styling: inline, per the Phase 3.5.4A spec ("inline styling is
- * acceptable for this milestone") — rather than adding new rules to
- * styles/pages/admin.css, so this milestone only touches the two
- * files it needs to. Every value below is copied 1:1 from the same
- * `.academic-years-*` rules in admin.css that SemestersPanel.js
- * already carried over, so this panel stays visually identical to
- * both existing panels. States that plain CSS gets for free via
- * `:hover` and `tbody tr:last-child` are reproduced with small JS
- * listeners instead (see applyHoverStyle() and the isLastRow param
- * below). A future milestone can promote these to real `.subjects-*`
- * classes in the stylesheet if wanted — class names are already in
- * place on every element for that.
- *
- * Six columns here vs. Semesters' five: Code, Subject Name, Semester,
- * Credits, Type, Actions. The milestone spec has no Status column, so
- * — unlike SemestersPanel — there's no status-badge variant map.
- *
- * Phase 3.5.4B-1 (Add Subject Dialog — UI Only): the "+ Add Subject"
- * button still fires the existing onAddSubject callback, and now also
- * opens the new components/dashboard/AddSubjectDialog.js — the
- * Subjects equivalent of components/dashboard/AddSemesterDialog.js at
- * that same UI-only stage (Phase 3.5.3B-1). The only change here is
- * one more placeholder callback, onAddSubjectSubmit, for the dialog's
- * own "Add Subject" button — which, like every other placeholder
- * action on this page, just logs; nothing is saved, and this panel
- * still has no local state of its own (that's future-milestone work,
- * same as it was for Semesters between Phase 3.5.3B-1 and 3.5.3B-2).
- *
- * Phase 3.5.4B-2 (Add Subject Logic): the dialog's "Add Subject"
- * submit no longer just logs and does nothing — this panel now keeps
- * its own local, in-memory copy of the subject list (seeded from the
- * `subjects` prop) and really appends to it. When the dialog submits
- * (handleAddSubjectSubmit(), wired up as its onSubmit), this panel
- * stamps the submitted values with a locally-generated id, appends
- * the resulting row to that local list, and re-renders `tbody` via
- * renderRows() so the new row shows up immediately — the dialog has
- * already closed itself by this point. Still local component state
- * only: no database, no services, no localStorage/sessionStorage, no
- * validation, and Edit/Delete are still the same no-op callbacks as
- * before.
- *
- * Phase 3.5.4B-3 (Edit Subject): the per-row "Edit" button is no
- * longer a no-op either. Clicking it still fires the page's onEdit
- * callback first, same as before (e.g. for logging), and now also
- * opens the new components/dashboard/EditSubjectDialog.js — a
- * sibling of AddSubjectDialog.js reusing the same styling, pre-filled
- * with that row's current values, titled "Edit Subject" with a "Save
- * Changes" submit in place of "Add Subject". When that dialog submits
- * (handleEditSubmit(), wired up as its onSubmit), this panel finds the
- * matching row in `currentSubjects` by id, replaces it in place, and
- * re-renders `tbody` via renderRows() so the change is visible
- * immediately — the dialog has already closed itself by this point.
- * Still local component state only: no database, no services, no
- * localStorage/sessionStorage, no validation. Delete is still the
- * same no-op callback as before.
- *
- * Phase 3.5.4B-4 (Delete Subject): the per-row "Delete" button is no
- * longer a no-op either. Clicking it still fires the page's onDelete
- * callback first, same as before (e.g. for logging), and now also
- * opens the existing components/dashboard/DeleteConfirmationDialog.js
- * — the same content-agnostic confirmation dialog Semesters already
- * reuses (title "Delete Subject", this row's code and name
- * interpolated into the message as "<code> - <name>", a red "Delete"
- * in place of Add/Edit's teal submit), reusing the same
- * overlay/backdrop/Escape chrome as AddSubjectDialog.js /
- * EditSubjectDialog.js. "Cancel", the backdrop, and Escape all close
- * it without changing anything. Confirming (handleDeleteConfirm(),
- * wired up as its onConfirm) removes the row from `currentSubjects`
- * by id and re-renders `tbody` via renderRows() so it disappears
- * immediately — the dialog has already closed itself by this point.
- * Still local component state only: no database, no services, no
- * localStorage/sessionStorage, no validation.
+ * Styling: inline, unchanged from before this milestone — see this
+ * file's git history for the original rationale (kept, not
+ * re-litigated, since nothing about the visual design changed).
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -98,19 +65,18 @@ import { createDeleteConfirmationDialog } from './DeleteConfirmationDialog.js';
 
 /**
  * @typedef {Object} SubjectRow
- * @property {string|number} id       - Stable row id (placeholder-only for now)
- * @property {string}        code     - e.g. 'CHE101'
- * @property {string}        name     - e.g. 'Engineering Chemistry'
- * @property {string}        semester - e.g. 'Semester 1'
- * @property {number}        credits  - e.g. 3.00
- * @property {string}        type     - e.g. 'Theory' | 'Sessional'
- * @property {string}        [status] - e.g. 'Active' | 'Inactive' — only set once a row has
- *                                       gone through the Add or Edit Subject dialog; the
- *                                       original placeholder rows carry `type`, not this
+ * @property {string} id           - Real subject UUID
+ * @property {string} semester_id  - Real semester UUID (FK)
+ * @property {string} [subject_code]
+ * @property {string} name
+ * @property {number} credits
+ * @property {string} course_type  - 'Theory' | 'Sessional'
+ * @property {boolean} is_active
+ * @property {{ label: string, semester_number: number, academic_years?: { label: string, year_number: number } }} [semesters]
+ *           - joined by academic.service.js#getAllSubjects()
  */
 
-// ── Inline style constants — copied 1:1 from styles/pages/admin.css's
-// ── `.academic-years-*` rules (see file header above for why inline). ──
+// ── Inline style constants — unchanged from before this milestone. ──
 
 const PANEL_STYLE = 'background:var(--surface);border:1px solid var(--border);'
   + 'border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px;';
@@ -129,9 +95,9 @@ const ADD_BTN_HOVER_STYLE = `${ADD_BTN_BASE_STYLE}background:rgba(93,202,165,0.2
 const ADD_BTN_ICON_STYLE = 'font-family:var(--ff-mono);font-size:15px;line-height:1;';
 
 const TABLE_WRAP_STYLE = 'overflow-x:auto;';
-// 720 not 600: one more column than Semesters (6 vs 5), same +120px/column
-// step as Semesters (600) vs Academic Years (480).
-const TABLE_STYLE = 'width:100%;border-collapse:collapse;min-width:720px;';
+// 840 not 720: one more column than before (7 vs 6, the new Status
+// column), same +120px/column step as every size before it.
+const TABLE_STYLE = 'width:100%;border-collapse:collapse;min-width:840px;';
 
 const TH_STYLE = 'text-align:left;padding:12px 14px;border-bottom:1px solid var(--border);'
   + 'font-family:var(--ff-mono);font-size:11px;letter-spacing:0.06em;text-transform:uppercase;'
@@ -146,6 +112,8 @@ const CELL_NAME_TEXT_STYLE = 'color:var(--text);font-weight:500;';
 const CELL_SEMESTER_STYLE = 'color:var(--text2);';
 const CELL_CREDITS_STYLE = 'font-family:var(--ff-mono);color:var(--text2);';
 const CELL_TYPE_STYLE = 'font-family:var(--ff-mono);color:var(--text2);';
+const CELL_STATUS_ACTIVE_STYLE = 'color:var(--teal);font-weight:600;';
+const CELL_STATUS_INACTIVE_STYLE = 'color:var(--text3);';
 
 const ACTIONS_WRAP_STYLE = 'display:flex;align-items:center;gap:8px;';
 
@@ -180,6 +148,8 @@ function applyHoverStyle(el, baseStyle, hoverStyle) {
  */
 function createSubjectRow(row, { onEdit, onDelete } = {}, isLastRow = false) {
   const border = isLastRow ? TD_BORDER_LAST_ROW : TD_BORDER;
+  const code = row.subject_code || row.code || '—';
+  const semesterLabel = row.semesters?.label ?? '—';
 
   const tr = createElement('tr', { classNames: ['subjects-row'] });
   tr.addEventListener('mouseenter', () => { tr.style.background = 'var(--bg3)'; });
@@ -188,7 +158,7 @@ function createSubjectRow(row, { onEdit, onDelete } = {}, isLastRow = false) {
   const codeCell = createElement('td', {
     classNames: ['subjects-cell-code'],
     attrs: { style: TD_BASE_STYLE + border + CELL_CODE_STYLE },
-    text: row.code,
+    text: code,
   });
   tr.appendChild(codeCell);
 
@@ -202,7 +172,7 @@ function createSubjectRow(row, { onEdit, onDelete } = {}, isLastRow = false) {
   const semesterCell = createElement('td', {
     classNames: ['subjects-cell-semester'],
     attrs: { style: TD_BASE_STYLE + border + CELL_SEMESTER_STYLE },
-    text: row.semester,
+    text: semesterLabel,
   });
   tr.appendChild(semesterCell);
 
@@ -216,9 +186,16 @@ function createSubjectRow(row, { onEdit, onDelete } = {}, isLastRow = false) {
   const typeCell = createElement('td', {
     classNames: ['subjects-cell-type'],
     attrs: { style: TD_BASE_STYLE + border + CELL_TYPE_STYLE },
-    text: row.type,
+    text: row.course_type,
   });
   tr.appendChild(typeCell);
+
+  const statusCell = createElement('td', {
+    classNames: ['subjects-cell-status'],
+    attrs: { style: TD_BASE_STYLE + border + (row.is_active ? CELL_STATUS_ACTIVE_STYLE : CELL_STATUS_INACTIVE_STYLE) },
+    text: row.is_active ? 'Active' : 'Inactive',
+  });
+  tr.appendChild(statusCell);
 
   const actionsCell = createElement('td', {
     classNames: ['subjects-cell-actions'],
@@ -228,7 +205,7 @@ function createSubjectRow(row, { onEdit, onDelete } = {}, isLastRow = false) {
 
   const editBtn = createElement('button', {
     classNames: ['subjects-action-btn', 'subjects-action-btn--edit'],
-    attrs: { type: 'button', 'aria-label': `Edit ${row.code}` },
+    attrs: { type: 'button', 'aria-label': `Edit ${code}` },
     text: 'Edit',
   });
   applyHoverStyle(editBtn, EDIT_BTN_STYLE, EDIT_BTN_HOVER_STYLE);
@@ -236,7 +213,7 @@ function createSubjectRow(row, { onEdit, onDelete } = {}, isLastRow = false) {
 
   const deleteBtn = createElement('button', {
     classNames: ['subjects-action-btn', 'subjects-action-btn--delete'],
-    attrs: { type: 'button', 'aria-label': `Delete ${row.code}` },
+    attrs: { type: 'button', 'aria-label': `Delete ${code}` },
     text: 'Delete',
   });
   applyHoverStyle(deleteBtn, DELETE_BTN_STYLE, DELETE_BTN_HOVER_STYLE);
@@ -253,28 +230,28 @@ function createSubjectRow(row, { onEdit, onDelete } = {}, isLastRow = false) {
 /**
  * @param {{
  *   subjects: SubjectRow[],
+ *   semesters?: object[],
  *   onAddSubject?: () => void,
- *   onAddSubjectSubmit?: (row: SubjectRow) => void,
+ *   onAddSubjectSubmit?: (values: object) => Promise<void>,
  *   onEdit?: (row: SubjectRow) => void,
+ *   onEditSubmit?: (updatedRow: object) => Promise<void>,
  *   onDelete?: (row: SubjectRow) => void,
+ *   onCountResourcesForSubject?: (row: SubjectRow) => Promise<number>,
+ *   onDeleteConfirm?: (row: SubjectRow) => Promise<void>,
  * }} props
  * @returns {HTMLElement} <section class="subjects-panel">
  */
-export function createSubjectsPanel({ subjects = [], onAddSubject, onAddSubjectSubmit, onEdit, onDelete } = {}) {
-  // Phase 3.5.4B-2 — this panel's own local, in-memory list of
-  // subjects: the "local component state" the Add Subject dialog's
-  // submit appends to. Seeded once from the `subjects` prop (still
-  // getPlaceholderSubjects() in AdminAcademicPage.js); from here on
-  // this array, not the prop, is what the table actually renders.
-  // Lives only as long as this panel does — no database, no
-  // services, no localStorage/sessionStorage.
-  let currentSubjects = [...subjects];
-
-  // Placeholder ids are small hand-typed integers (1-4); continuing
-  // that sequence for locally-added rows keeps new ids simple and
-  // collision-free without reaching for a real backend.
-  let nextRowId = currentSubjects.reduce((max, row) => Math.max(max, Number(row.id) || 0), 0) + 1;
-
+export function createSubjectsPanel({
+  subjects = [],
+  semesters = [],
+  onAddSubject,
+  onAddSubjectSubmit,
+  onEdit,
+  onEditSubmit,
+  onDelete,
+  onCountResourcesForSubject,
+  onDeleteConfirm,
+} = {}) {
   const panel = createElement('section', {
     classNames: ['subjects-panel'],
     attrs: { 'aria-label': 'Subject Management', style: PANEL_STYLE },
@@ -291,8 +268,6 @@ export function createSubjectsPanel({ subjects = [], onAddSubject, onAddSubjectS
   addBtn.appendChild(createElement('span', { attrs: { style: ADD_BTN_ICON_STYLE, 'aria-hidden': 'true' }, text: '+' }));
   addBtn.appendChild(createElement('span', { text: 'Add Subject' }));
   applyHoverStyle(addBtn, ADD_BTN_BASE_STYLE, ADD_BTN_HOVER_STYLE);
-  // Click handler wired up further down, once handleAddSubjectSubmit()
-  // (Phase 3.5.4B-2) exists to pass in as the dialog's onSubmit.
 
   header.appendChild(addBtn);
   panel.appendChild(header);
@@ -303,7 +278,7 @@ export function createSubjectsPanel({ subjects = [], onAddSubject, onAddSubjectS
 
   const thead = createElement('thead');
   const headRow = createElement('tr');
-  ['Code', 'Subject Name', 'Semester', 'Credits', 'Type', 'Actions'].forEach((label) => {
+  ['Code', 'Subject Name', 'Semester', 'Credits', 'Type', 'Status', 'Actions'].forEach((label) => {
     headRow.appendChild(createElement('th', { attrs: { scope: 'col', style: TH_STYLE }, text: label }));
   });
   thead.appendChild(headRow);
@@ -311,21 +286,14 @@ export function createSubjectsPanel({ subjects = [], onAddSubject, onAddSubjectS
 
   const tbody = createElement('tbody');
 
-  /**
-   * (Re)draws every row in `tbody` from `currentSubjects` — the
-   * "refresh" a local add needs (Phase 3.5.4B-2). Clears and rebuilds
-   * from scratch, rather than appending just the new row, so the
-   * empty-state row and the last-row border (isLastRow) both stay
-   * correct no matter how the list changed.
-   */
   function renderRows() {
     removeChildren(tbody);
 
-    if (currentSubjects.length === 0) {
+    if (subjects.length === 0) {
       const emptyRow = createElement('tr');
       const emptyCell = createElement('td', {
         classNames: ['subjects-empty'],
-        attrs: { colspan: '6', style: EMPTY_CELL_STYLE },
+        attrs: { colspan: '7', style: EMPTY_CELL_STYLE },
         text: 'No subjects yet.',
       });
       emptyRow.appendChild(emptyCell);
@@ -333,98 +301,54 @@ export function createSubjectsPanel({ subjects = [], onAddSubject, onAddSubjectS
       return;
     }
 
-    currentSubjects.forEach((row, index) => {
-      tbody.appendChild(createSubjectRow(row, { onEdit: handleEditClick, onDelete: handleDeleteClick }, index === currentSubjects.length - 1));
+    subjects.forEach((row, index) => {
+      tbody.appendChild(createSubjectRow(row, { onEdit: handleEditClick, onDelete: handleDeleteClick }, index === subjects.length - 1));
     });
   }
 
   renderRows();
 
-  /**
-   * Handles the Add Subject dialog's submit (Phase 3.5.4B-2). The
-   * dialog has already closed itself and hands back the five fields'
-   * raw, unvalidated values; this turns them into a full row — id
-   * included — appends it to `currentSubjects`, and re-renders the
-   * table so it's visible immediately. onAddSubjectSubmit is still
-   * only the page's logging hook: no database, no services.
-   */
-  function handleAddSubjectSubmit(values) {
-    const newRow = { id: nextRowId, ...values };
-    nextRowId += 1;
-    currentSubjects = [...currentSubjects, newRow];
-    renderRows();
-    onAddSubjectSubmit?.(newRow);
-  }
-
-  /**
-   * Handles the Edit Subject dialog's "Save Changes" submit (Phase
-   * 3.5.4B-3). The dialog has already closed itself and hands back the
-   * edited row — the original row's id (and any other property it
-   * carried, e.g. `type`) plus the five fields' current values. This
-   * finds the matching row in `currentSubjects` by id, replaces it in
-   * place, and re-renders `tbody` via renderRows() so the change is
-   * visible immediately. Still local component state only: no
-   * database, no services, no localStorage/sessionStorage, no
-   * validation.
-   */
-  function handleEditSubmit(updatedRow) {
-    currentSubjects = currentSubjects.map((row) => (row.id === updatedRow.id ? updatedRow : row));
-    renderRows();
-  }
-
-  /**
-   * Handles a subject row's "Edit" button click (Phase 3.5.4B-3).
-   * Still fires the page's own onEdit callback first, exactly as
-   * before (e.g. for logging), then opens
-   * components/dashboard/EditSubjectDialog.js pre-filled with that
-   * row's current values, wired to handleEditSubmit() as its onSubmit.
-   * Passed to createSubjectRow() in place of the raw onEdit prop (see
-   * renderRows() above) so every row's Edit button goes through here.
-   */
+  /** Opens EditSubjectDialog.js pre-filled with `row`'s current values. */
   function handleEditClick(row) {
     onEdit?.(row);
-    panel.appendChild(createEditSubjectDialog({ subject: row, onSubmit: handleEditSubmit }));
+    panel.appendChild(createEditSubjectDialog({ subject: row, semesters, onSubmit: onEditSubmit }));
   }
 
   /**
-   * Handles the Delete confirmation dialog's "Delete" button (Phase
-   * 3.5.4B-4). The dialog has already closed itself by this point and
-   * hands back nothing — it doesn't need to, since `row` is already
-   * captured in the closure created for this specific row by
-   * handleDeleteClick() below. Removes the matching row from
-   * `currentSubjects` by id and re-renders `tbody` via renderRows() so
-   * it disappears immediately. Still local component state only: no
-   * database, no services, no localStorage/sessionStorage.
+   * Opens DeleteConfirmationDialog.js, first resolving how many
+   * resources this subject has so the warning is specific ("This
+   * subject has 12 resources...") rather than generic — architecture
+   * plan §8's explicit recommendation ("show the resource count
+   * before deleting, rather than restricting the permission itself").
+   * onCountResourcesForSubject failing (e.g. offline) falls back to
+   * the dialog's own generic default message rather than blocking the
+   * whole delete flow over a failed *count*.
    */
-  function handleDeleteConfirm(row) {
-    currentSubjects = currentSubjects.filter((current) => current.id !== row.id);
-    renderRows();
-  }
-
-  /**
-   * Handles a subject row's "Delete" button click (Phase 3.5.4B-4).
-   * Still fires the page's own onDelete callback first, exactly as
-   * before (e.g. for logging), then opens the existing
-   * components/dashboard/DeleteConfirmationDialog.js — titled "Delete
-   * Subject", with this row's code and name interpolated into the
-   * message as "<code> - <name>" — wired to handleDeleteConfirm() as
-   * its onConfirm. Passed to createSubjectRow() in place of the raw
-   * onDelete prop (see renderRows() above) so every row's Delete
-   * button goes through here. Cancel/backdrop/Escape on the dialog
-   * just close it: nothing is removed unless "Delete" is confirmed.
-   */
-  function handleDeleteClick(row) {
+  async function handleDeleteClick(row) {
     onDelete?.(row);
+
+    const code = row.subject_code || row.code || row.name;
+    let message;
+    try {
+      const count = await onCountResourcesForSubject?.(row);
+      if (count > 0) {
+        message = `This subject has ${count} resource${count === 1 ? '' : 's'}. Deleting it will also delete ${count === 1 ? 'that resource' : 'them'} and their files. Delete "${code} — ${row.name}"?`;
+      }
+    } catch {
+      // Count unavailable — fall through to the dialog's own default message.
+    }
+
     panel.appendChild(createDeleteConfirmationDialog({
       entityLabel: 'Subject',
-      itemName: `${row.code} - ${row.name}`,
-      onConfirm: () => handleDeleteConfirm(row),
+      itemName: `${code} - ${row.name}`,
+      message,
+      onConfirm: () => onDeleteConfirm?.(row),
     }));
   }
 
   addBtn.addEventListener('click', () => {
     onAddSubject?.();
-    panel.appendChild(createAddSubjectDialog({ onSubmit: handleAddSubjectSubmit }));
+    panel.appendChild(createAddSubjectDialog({ semesters, onSubmit: onAddSubjectSubmit }));
   });
 
   table.appendChild(tbody);

@@ -15,18 +15,29 @@
  *                  getFullAcademicStructure,
  *                  getSemestersByYear, getAllSemesters, getSemesterById,
  *                  getSemesterWithSubjects, updateSemester,
- *                  getSubjectsBySemester, getSubjectById,
+ *                  getSubjectsBySemester, getAllSubjects, getSubjectById,
  *                  createSubject, updateSubject, deleteSubject,
  *                  reorderSubjects, setSubjectActive
  *   vault       -> getSemesters, getCoursesBySemester, getFeaturedBooks, ...
  *                  (legacy helpers — prefer academic.service for new code)
- *   resource    -> getResourcesByCourse, createResource, updateResource, deleteResource, ...
- *                  (Milestone 3.4A, Supabase-wired, course_id-based — kept
- *                  as-is; see resourceManager below for Phase 4.1's
- *                  category-based mock layer instead of extending this one)
+ *   resource    -> getCategories, getCategoryBySlug, getResources,
+ *                  getResourcesBySubject, getResourcesByCategory,
+ *                  getResourceCounts, getResourceById, getRecentUploads,
+ *                  createResource, updateResource, deleteResource,
+ *                  deleteResourceCompletely, deleteResourcesForSubject
+ *                  (Milestone 3.3 — rebuilt against subject_id/category_id/
+ *                  storage_path/is_archive; the real data source for both
+ *                  the Admin Resource Manager and the student Vault. The
+ *                  resourceManager/resourceLibrary mock layers this
+ *                  replaced no longer exist — see git history if you need
+ *                  Phase 4.1's category-based mock for reference)
  *   storage     -> uploadResourceFile, uploadImage, deleteFile, getPublicUrl, getSignedUrl
- *   search      -> search, searchResources
- *   stats       -> getVaultStats, getCourseResourceCount
+ *   search      -> search, searchResources, getSubjectResourceCount
+ *                  (Milestone 3.3 — rebuilt against resources_with_context
+ *                  + the real `fts` column; see search.service.js's header)
+ *   stats       -> getVaultStats, getSubjectResourceCount
+ *                  (Milestone 3.3 — getVaultStats() now calls a real,
+ *                  shipped RPC; see stats.service.js's header)
  *   user        -> getCurrentUserProfile, updateCurrentUserProfile, setUserRole, ...
  *   router      -> Router, router (singleton)
  *   navigationState -> saveFilterState, getFilterState, saveLastRoute,
@@ -44,22 +55,16 @@
  *     permissions.isSuperAdmin(user);
  *     permissions.hasPermission(user, PERMISSIONS.X);
  *
- *   resourceManager -> namespaced (see below), not star-exported — Phase
- *                  4.1's mock CRUD for the Resource Manager module
- *                  (Academic Year -> Semester -> Subject -> Category).
- *                  Its createResource/updateResource/deleteResource would
- *                  collide with the resource.service.js exports of the
- *                  same name above if flattened, exactly the shadowing
- *                  problem permissions.* already solves for isAdmin() — see
- *                  services/resourceManager.service.js's header comment for
- *                  the full "why a separate file" rationale.
- *
- *     import { resourceManager } from '../services/index.js';
- *     resourceManager.getResources({ category: 'Books' });
- *     resourceManager.getResource(id);
- *     resourceManager.createResource(payload);
- *     resourceManager.updateResource(id, updates);
- *     resourceManager.deleteResource(id);
+ * Milestone 3.3 housekeeping: resourceManager.service.js and
+ * resourceLibrary.service.js (Phase 4.1's mock CRUD + mock read-only
+ * library, respectively — both in-memory, neither ever touched
+ * Supabase) have been deleted. Every former caller
+ * (AdminResourcesPage.js, ResourcesPage.js/ResourceCategoryPage.js's
+ * page controllers, VaultPage.js, SearchPage.js) now calls the real
+ * resource.service.js above instead. Neither mock was ever
+ * star-exported from this barrel, so removing them changes nothing
+ * about this file's own export surface — only the header
+ * documentation above, which described them.
  *
  * Auth error utilities (re-exported from auth.service.js for login screens):
  *   getAuthErrorMessage(err)  – maps any Supabase error to a display-ready string
@@ -77,4 +82,3 @@ export * from './user.service.js';
 export * from './navigationState.service.js';
 export { Router, router } from './router.service.js';
 export * as permissions from './permissions.service.js';
-export * as resourceManager from './resourceManager.service.js';

@@ -6,18 +6,23 @@
  * This calls a Postgres function (RPC) rather than doing multiple
  * client-side queries, keeping the round-trip count to 1.
  *
- * CREATE OR REPLACE FUNCTION get_vault_stats()
- * RETURNS json LANGUAGE sql STABLE AS $$
- *   SELECT json_build_object(
- *     'materials', (SELECT count(*) FROM resources),
- *     'semesters', (SELECT count(*) FROM semesters),
- *     'courses',   (SELECT count(*) FROM courses)
- *   );
- * $$;
+ * Milestone 3.3 (§2.5 / §8 — stats preparation): get_vault_stats() is
+ * now a real, shipped migration — 010_vault_stats_rpc.sql — rewritten
+ * to count `subjects` (the table migration 003 introduced) rather
+ * than the `courses` table this file's own header comment had
+ * sketched calling, which nothing has queried since. See that
+ * migration's header for the full RPC body and the SECURITY DEFINER
+ * reasoning.
+ *
+ * CREATE OR REPLACE FUNCTION get_vault_stats() ...
+ *   returns json: {
+ *     total_resources, subjects, semesters, users, archives,
+ *     by_category: [{ slug, name, resource_count }, ...]
+ *   }
  */
 
 import { getSupabaseClient } from './core/supabaseClient.js';
-import { serviceCall, notConfigured } from './core/apiClient.js';
+import { fail, serviceCall, notConfigured } from './core/apiClient.js';
 
 const SERVICE = 'stats.service';
 
@@ -26,9 +31,12 @@ const SERVICE = 'stats.service';
  *
  * @returns {Promise<ServiceResponse>}
  *   data: {
- *     materials: number,
+ *     total_resources: number,
+ *     subjects: number,
  *     semesters: number,
- *     courses: number,
+ *     users: number,
+ *     archives: number,
+ *     by_category: { slug: string, name: string, resource_count: number }[],
  *   } | null
  */
 export async function getVaultStats() {
@@ -42,20 +50,31 @@ export async function getVaultStats() {
 }
 
 /**
- * Fetch the total resource count for a specific course.
+ * Total resource count for a specific subject — Milestone 3.3 rename
+ * of the pre-3.3 getCourseResourceCount(courseId) (no `courses` table
+ * has existed since migration 003; confirmed unused by any current
+ * caller). Duplicated (rather than imported) from
+ * search.service.js#getSubjectResourceCount() — same reasoning
+ * search.service.js/VaultPage.js already use elsewhere in this
+ * codebase for small, single-query helpers: this file has no other
+ * dependency on search.service.js and picking up one now, for a
+ * one-line query, isn't worth the coupling.
  *
- * @param {string} courseId
+ * @param {string} subjectId
  * @returns {Promise<ServiceResponse>} data: number
  */
-export async function getCourseResourceCount(courseId) {
+export async function getSubjectResourceCount(subjectId) {
   const client = await getSupabaseClient();
-  if (!client) return notConfigured(`${SERVICE}.getCourseResourceCount`, 0);
+  if (!client) return notConfigured(`${SERVICE}.getSubjectResourceCount`, 0);
+
+  if (!subjectId) return fail('subjectId is required.');
 
   return serviceCall(
     () => client
       .from('resources')
       .select('id', { count: 'exact', head: true })
-      .eq('course_id', courseId),
-    `${SERVICE}.getCourseResourceCount`
+      .eq('subject_id', subjectId)
+      .eq('is_active', true),
+    `${SERVICE}.getSubjectResourceCount`
   );
 }

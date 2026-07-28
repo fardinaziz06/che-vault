@@ -13,6 +13,18 @@
  */
 
 :root {
+  /* Sprint 1 (Archive System), Phase 4: this site has no light theme
+     anywhere (verified — zero other `color-scheme`/`prefers-color-scheme`
+     rules in the whole project), so every page that loads this file is
+     unconditionally dark. Without this, native browser chrome that
+     isn't explicitly styled — a <select>'s dropdown popup, scrollbars —
+     falls back to each browser's own light-mode default regardless of
+     this file's own colors below, which is what the Archive Manager's
+     "remaining white controls" turned out to be (see styles/base.css's
+     new scrollbar rules immediately below this comment's sibling fix).
+     Declared once, here, since every token below is global anyway. */
+  color-scheme: dark;
+
   /* Surfaces */
   --bg:       #060A10;
   --bg2:      #0C1118;

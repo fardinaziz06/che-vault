@@ -1,177 +1,82 @@
 /**
  * pages/vault/VaultPage.js
  * ─────────────────────────────────────────────────────────────────
- * Controller for the Vault page — Phase 4.3 (Student Resource Library
- * Experience). Turns the Resources page into a clean browsing
- * experience: a searchable, filterable, sortable grid of resource
- * cards, with loading (skeleton) and empty states.
+ * Controller for the Vault page — the student resource library.
  *
- * This phase implements a flat browse/search/filter/sort experience,
- * not the semester → course drill-down this file's earlier stub
- * sketched (see git history) — that's what the Phase 4.3 spec asks
- * for, and it doesn't preclude layering a drill-down on top of this
- * flat view in a later phase; services/vault.service.js's
- * getSemesters()/getCoursesBySemester() are untouched and still
- * available for that.
+ * Milestone 3.3 (§5 — dashboard redesign): the unscoped landing view
+ * is now a category-card hub (6 real categories +
+ * models/resource.model.js's synthetic Archive card), not a flat
+ * grid — reusing components/dashboard/ResourcesPage.js /
+ * ResourceCategoryPage.js, the same components the Admin Resource
+ * Manager already uses for exactly this pattern, rather than
+ * designing a new one (the architecture plan's explicit
+ * recommendation). Clicking a card enters that category's own
+ * detail view (ResourceCategoryPage.js's shell, rendering
+ * components/vault/ResourceCard.js's grid via its new
+ * renderResourceList override, with a Subject/File Type/Sort-only
+ * toolbar — no search, no category filter, since you're already
+ * inside one category and cross-library search is the dedicated
+ * Search page's job).
  *
- * Scope, per the Phase 4.3 spec: browsing only. No redesign of the
- * existing architecture, no changes to admin functionality,
- * authentication, or the Academic Manager — this file, three new
- * presentation components (components/vault/ResourceCard.js,
- * components/vault/ResourceToolbar.js, components/common/EmptyState.js)
- * and one new read-only mock data service
- * (services/resourceLibrary.service.js) are the only things Phase 4.3
- * adds. See resourceLibrary.service.js's own header for why this page
- * doesn't call resourceManager.service.js (the Admin Resource
- * Manager's mock CRUD store) or resource.service.js (a real but
- * currently-unconfigured Supabase-backed service — see
- * config/supabase.config.js — that would return an empty result).
+ * The existing semester-scoped view (arriving via a homepage semester
+ * card, ?semester=) is deliberately UNTOUCHED below: it keeps showing
+ * its own flat, toolbar-filtered grid with the 5-category shortcut
+ * chips, exactly as it did before this milestone — a different,
+ * already-useful entry point into the same underlying data, per the
+ * architecture plan's own "Navigation context" reasoning. The one
+ * thing that changed under it is the data source (real resources now,
+ * not the mock library) and the field names that follow from that.
+ * `state.semester` is set once, at mount() — nothing inside this page
+ * ever changes it afterwards (no toolbar control, no button) — so
+ * this file simply branches once, near the top of mount(), into
+ * either that mostly-unchanged flow or the new hub/category-detail
+ * flow below it; the two don't need to interoperate at runtime.
  *
- * State lives entirely inside mount() as plain local variables — the
- * same pattern pages/admin/AdminResourcesPage.js already uses for its
- * own hub/category view-state — nothing persisted past unmount().
- * Every change (search/filter/sort/reset) re-renders only the results
- * grid, not the whole page (see renderGrid() below), since a
- * full-page rebuild on every keystroke would be exactly the
- * "unnecessary DOM updates" the spec's Performance section asks to
- * avoid. For a dataset this size (a few dozen mock resources),
- * re-filtering/re-sorting the in-memory array on every change is
- * cheap enough to do plainly rather than needing memoized derived
- * state — see filterAndSortResources() below.
- *
- * Addendum — Phase 4.3 Integration Fix: added one link out to the
- * standalone Search route (pages/search/SearchPage.js), in a new
- * header row below. Nothing linked into or out of Vault before this,
- * so it's a plain <a href="/pages/search/index.html">, not a
- * data-router-link — see components/dashboard/Sidebar.js's own header
- * comment for why real full-page links are correct here (no server
- * rewrites exist; see admin/README.md). SearchPage.js itself is
- * untouched — this only adds a path to it.
- *
- * Addendum — Milestone 2.1 (Unified Navigation & Application
- * Architecture): the single Search link above is generalized into
- * VAULT_HUB_LINKS below — Vault is now the app's central hub, with
- * every major existing feature one click away (Dashboard/self,
- * Search, Academic Manager, Archive, Management Center). Same plain
- * <a href> reasoning as the Integration Fix addendum above, same
- * .vault-header-row slot, no new pages, no changes to any of the
- * pages being linked to. "Resources" (per the milestone spec's own
- * nav list) isn't a separate link: it's what this page already shows
- * — you're looking at it. "Academic Years" / "Semesters" / "Subjects"
- * are one link ("Academic Manager", -> /admin/academic) rather than
- * three, because that's how many routes actually exist for them —
- * they're client-side tabs on a single AdminAcademicPage.js, not
- * separate pages (see that file's own header) — three links to the
- * same URL would be redundant, not three new destinations.
- *
- * Addendum — Milestone 2.1 (Final Navigation Bug Sweep): the homepage's
- * semester cards and resource shortcuts need somewhere real to land.
- * Vault has no server-side routing, so "somewhere real" means this
- * same page, pre-filtered via ordinary URL query params read in
- * mount() below (?category=, ?semester=, ?year=) — see
- * parseDeepLinkFilters(). `category` reuses the existing toolbar
- * dropdown (toolbar.setState() below makes the selection visible in
- * it, same as handleResetFilters() already does). `semester`/`year`
- * have no toolbar control — Resource has semesterId/academicYearId
- * fields but Phase 4.3's toolbar spec never exposed them as filters,
- * and adding new dropdowns is a layout change this bug-fix milestone
- * doesn't call for — so they're applied the same way category/subject
- * already are, in filterAndSortResources(), just without a visible
- * control; the status line notes the active scope instead (see
- * renderGrid()). Nothing here changes what filterAndSortResources()
- * already did for search/category/subject/fileType/sort — semester
- * and year are additive filter passes alongside them.
- *
- * Addendum — Milestone 2.2 (Navigation Intelligence & Dynamic User
- * Experience):
- *   - Bug fix: the toolbar's onChange handler used to *replace*
- *     `state` wholesale with the toolbar's own state shape (search /
- *     category / subject / fileType / sort — see
- *     ResourceToolbar.js#currentState()), which doesn't include
- *     semester/year. Touching *any* toolbar control while viewing a
- *     semester deep link silently dropped the semester scope back to
- *     the full library — the opposite of Part 3's "each semester page
- *     should only display resources belonging to that semester." Now
- *     merged instead of replaced (see mount() below).
- *   - Added: a semester-scope banner (createSemesterScopeBanner()
- *     below), shown only when ?semester= is present — a way back to
- *     the semester picker plus one-click shortcuts into the 5
- *     categories Part 3 of the spec calls out for a semester's own
- *     page. Each shortcut sets the *same* `category` the toolbar's
- *     own dropdown already filters by; this is another entry point
- *     into the existing filter, not a second one.
- *   - Added: `sort` to parseDeepLinkFilters(), so the homepage's
- *     top-nav "Uploads" link (Part 1 of the spec — "Open the Recent
- *     Uploads page, show newest uploaded study materials") can link
- *     here with an explicit `?sort=newest` instead of silently
- *     depending on DEFAULT_STATE's own default. No new page: this
- *     page, unfiltered, newest-first, already *is* "recent uploads."
- *   - Added: a "Coming soon" empty state for a semester that genuinely
- *     has zero resources yet (Part 6), distinct from the existing
- *     "no results for your search" one — "Reset Filters" doesn't make
- *     sense when there's nothing in the semester to reset back to.
- *
- * Addendum — Milestone 2.3 (Single Page Application Conversion):
- *   - VAULT_HUB_LINKS' "search" entry now also carries
- *     `data-router-link` (see createVaultHubNav() below). Every other
- *     entry is untouched and still a plain real link — VAULT and
- *     SEARCH are the only pair of routes now sharing a mount point
- *     (config/routes.config.js's `rootId: 'library-app'`), so Search
- *     is the only hub-nav destination this milestone can honestly
- *     make instantaneous; "academic"/"archive"/"management-center"
- *     still land in the Admin Console's own separate shell, exactly
- *     as the comment above already explains.
- *   - `state` now also restores from services/navigationState.service.js
- *     (Part 3 "Shared Application State" / Part 7 "Navigation Memory")
- *     when the user returns with no explicit deep-link query param —
- *     see mount() below. A deep link (?category=/?semester=/?year=/
- *     ?sort=, e.g. from a homepage card) always wins outright and skips
- *     restoring anything: it's a deliberate, explicit destination someone
- *     just clicked into, and Part 4's "respect user intent" means it
- *     shouldn't silently get blended with unrelated filters left over
- *     from browsing 20 minutes earlier. Saving happens at the same three
- *     places `state` was already being reassigned (toolbar onChange,
- *     handleResetFilters(), the scope banner's category chips) — no new
- *     state-mutation path was added, this only persists the existing one.
+ * Hub nav (VAULT_HUB_LINKS/createVaultHubNav), the semester-scope
+ * banner, deep-link parsing, and navigation-state persistence
+ * (services/navigationState.service.js) are all unchanged in shape —
+ * solid, already-working navigation infrastructure the plan
+ * explicitly said not to touch. `state.category` now holds a
+ * category *slug* (or the ARCHIVE_SENTINEL below) rather than the
+ * retired mock's display-label constants, since that's what
+ * everything downstream (services/resource.service.js,
+ * ResourceCategoryPage.js, ResourceCard.js) keys on now — see
+ * parseDeepLinkFilters() and filterAndSortResources() for where that
+ * shows up.
  * ─────────────────────────────────────────────────────────────────
  */
 
 import { BasePage } from '../common/BasePage.js';
 import { createElement, removeChildren } from '../../utils/dom.js';
-import { getLibraryResources } from '../../services/resourceLibrary.service.js';
-import { RESOURCE_CATEGORIES, RESOURCE_CATEGORY_LIST } from '../../models/resource.model.js';
+import { getCategories, getResourceCounts, getResources, getPublicUrl } from '../../services/index.js';
+import { ACADEMIC_RESOURCES_BUCKET } from '../../config/storage.config.js';
+import { getCategoryDisplayMeta, ARCHIVE_VIRTUAL_CATEGORY } from '../../models/resource.model.js';
 import { ACADEMIC_STRUCTURE } from '../../config/academic.config.js';
 import { createResourceToolbar, SORT_VALUES } from '../../components/vault/ResourceToolbar.js';
 import { createResourceCard, createResourceCardSkeleton } from '../../components/vault/ResourceCard.js';
+import { createResourcesPage } from '../../components/dashboard/ResourcesPage.js';
+import { createResourceCategoryPage } from '../../components/dashboard/ResourceCategoryPage.js';
 import { createEmptyState } from '../../components/common/EmptyState.js';
 import { saveFilterState, getFilterState } from '../../services/navigationState.service.js';
+import { logger } from '../../utils/logger.js';
 
 const SKELETON_COUNT = 8;
+const ARCHIVE_SENTINEL = ARCHIVE_VIRTUAL_CATEGORY.slug; // 'archive' — see this file's header
+
 const DEFAULT_STATE = Object.freeze({
   search: '', category: '', subject: '', fileType: '', sort: 'newest',
-  // semester/year: deep-link-only filters, not part of the Phase 4.3
-  // toolbar — see the Milestone 2.1 addendum above.
+  // semester/year: deep-link-only filters, decided once at mount() — see this file's header.
   semester: '', year: '',
 });
 
 /**
- * Vault's hub navigation (Milestone 2.1) — every major existing
- * feature, one click away. `current: true` marks the pill representing
- * Vault itself (styled + marked up the same way
- * components/dashboard/Sidebar.js marks its own active item).
+ * Vault's hub navigation — every major existing feature, one click
+ * away. `current: true` marks the pill representing Vault itself.
  * href values are real, working static file paths (no server
- * rewrites exist in this project — see admin/README.md), not the
- * conceptual `path` field config/routes.config.js's route entries
- * use for Vault/Search (`/vault`, `/search`); the Admin Console's own
- * "Management Center" section uses that pattern already (`/admin`,
- * `/admin/academic`, ...), since those DO have a root-level file at
- * that exact path.
+ * rewrites exist in this project — see admin/README.md).
  */
 const VAULT_HUB_LINKS = Object.freeze([
   { id: 'dashboard', label: 'Dashboard', icon: '🏠', href: '/pages/vault', current: true },
-  // Milestone 2.3 — the only entry marked routerLink: true. See the
-  // Milestone 2.3 addendum in this file's header for why: VAULT and
-  // SEARCH are the only pair sharing a rootId today.
   { id: 'search', label: 'Search', icon: '🔎', href: '/pages/search', routerLink: true },
   { id: 'academic', label: 'Academic Manager', icon: '🎓', href: '/admin/academic' },
   { id: 'archive', label: 'Archive', icon: '🗄️', href: '/admin/archive' },
@@ -206,32 +111,29 @@ function createVaultHubNav() {
 }
 
 /**
- * The 5 category shortcuts Part 3 of the Milestone 2.2 spec calls out
- * for a semester's own page ("Books / Notes / Questions / Labs /
- * Provided Copies"). "Notes" -> Class Notes and "Labs" -> Lab Reports
- * are the obvious full names; "Questions" -> Semester Questions
- * rather than CT Questions, since Part 2 of the same spec separately
- * names "Semester Questions" as a required homepage shortcut and
- * never mentions CT Questions at all — Semester Questions is the one
- * the spec is actually referring to.
+ * The 5 category shortcuts for a semester's own page ("Books / Notes /
+ * Questions / Labs / Provided Copies"). Milestone 3.3: values are now
+ * real category slugs, not the retired mock's label constants — same
+ * 5 categories as before, just addressed the way everything else in
+ * the app addresses a category now.
  */
 const SEMESTER_QUICK_CATEGORIES = Object.freeze([
-  { value: RESOURCE_CATEGORIES.BOOKS, label: 'Books' },
-  { value: RESOURCE_CATEGORIES.CLASS_NOTES, label: 'Notes' },
-  { value: RESOURCE_CATEGORIES.SEMESTER_QUESTIONS, label: 'Questions' },
-  { value: RESOURCE_CATEGORIES.LAB_REPORTS, label: 'Labs' },
-  { value: RESOURCE_CATEGORIES.PROVIDED_COPIES, label: 'Provided Copies' },
+  { value: 'books', label: 'Books' },
+  { value: 'class_notes', label: 'Notes' },
+  { value: 'semester_questions', label: 'Questions' },
+  { value: 'lab', label: 'Labs' },
+  { value: 'provided_copies', label: 'Provided Copies' },
 ]);
 
 /**
- * Semester-scope banner (Milestone 2.2, Part 3) — only rendered when
- * a homepage semester card linked here (state.semester is set via
- * parseDeepLinkFilters()). Gives the page a clear "you're looking at
- * one semester" heading, a way back to the semester picker, and
- * one-click shortcuts into the 5 categories above. Every shortcut
- * sets the *same* `category` the toolbar's own dropdown already
- * filters by (see filterAndSortResources()) — this is one more entry
- * point into the existing filter, never a second filtering mechanism.
+ * Semester-scope banner — only rendered when a homepage semester card
+ * linked here (state.semester is set via parseDeepLinkFilters()).
+ * Gives the page a clear "you're looking at one semester" heading, a
+ * way back to the semester picker, and one-click shortcuts into the 5
+ * categories above. Every shortcut sets the *same* `category` the
+ * toolbar's own dropdown already filters by (see
+ * filterAndSortResources()) — one more entry point into the existing
+ * filter, never a second filtering mechanism.
  *
  * @param {typeof DEFAULT_STATE} state
  * @param {(category: string) => void} onSelectCategory
@@ -265,9 +167,6 @@ function createSemesterScopeBanner(state, onSelectCategory) {
       attrs: { type: 'button', 'aria-pressed': String(isActive) },
       text: label,
     });
-    // Clicking the already-active chip clears it back to "All" —
-    // standard toggle-chip behaviour, and cheap since onSelectCategory
-    // just re-runs the same filter path a fresh pick would.
     chip.addEventListener('click', () => onSelectCategory(isActive ? '' : value));
     chipRow.appendChild(chip);
   });
@@ -279,26 +178,37 @@ function createSemesterScopeBanner(state, onSelectCategory) {
 /**
  * Pure filter + sort — takes the full resource list and the current
  * toolbar state, returns a new array. Never mutates `resources`.
+ * Milestone 3.3: reads the real resources_with_context row shape
+ * (category_slug/subject_id/file_type/upload_date/is_archive)
+ * instead of the retired mock's camelCase shape; `state.category`
+ * matching ARCHIVE_SENTINEL checks `is_archive` instead of
+ * `category_slug`, for the toolbar dropdown's Archive option (the
+ * semester banner's own 5 quick-chips never set this value, but the
+ * toolbar's full category dropdown includes Archive as a 7th option
+ * the same way it always included all categories).
  *
- * @param {import('../../models/resource.model.js').Resource[]} resources
+ * @param {object[]} resources - resources_with_context rows
  * @param {{ search: string, category: string, subject: string, fileType: string, sort: string, semester: string, year: string }} state
- * @returns {import('../../models/resource.model.js').Resource[]}
+ * @returns {object[]}
  */
 function filterAndSortResources(resources, state) {
   const query = state.search.trim().toLowerCase();
 
   const filtered = resources.filter((resource) => {
-    if (state.category && resource.category !== state.category) return false;
-    if (state.subject && resource.subjectId !== state.subject) return false;
-    if (state.fileType && resource.fileType !== state.fileType) return false;
-    // semester/year: deep-link-only, see the Milestone 2.1 addendum
-    // in this file's header and parseDeepLinkFilters() below.
-    if (state.semester && resource.semesterId !== state.semester) return false;
-    if (state.year && resource.academicYearId !== state.year) return false;
+    if (state.category) {
+      const matches = state.category === ARCHIVE_SENTINEL
+        ? Boolean(resource.is_archive)
+        : resource.category_slug === state.category;
+      if (!matches) return false;
+    }
+    if (state.subject && resource.subject_id !== state.subject) return false;
+    if (state.fileType && resource.file_type !== state.fileType) return false;
+    // semester/year: deep-link-only, decided once at mount() — see this file's header.
+    if (state.semester && resource.semester_label !== state.semester) return false;
+    if (state.year && resource.academic_year_label !== state.year) return false;
 
     if (query) {
-      // Search covers Title, Subject, and Category, per the Phase 4.3 spec.
-      const haystack = `${resource.title} ${resource.subjectId || ''} ${resource.category}`.toLowerCase();
+      const haystack = `${resource.title} ${resource.subject_name || ''} ${resource.category_name || ''}`.toLowerCase();
       if (!haystack.includes(query)) return false;
     }
 
@@ -308,35 +218,33 @@ function filterAndSortResources(resources, state) {
   return filtered.slice().sort((a, b) => {
     switch (state.sort) {
       case 'oldest':
-        return new Date(a.uploadDate) - new Date(b.uploadDate);
+        return new Date(a.upload_date) - new Date(b.upload_date);
       case 'az':
         return a.title.localeCompare(b.title);
       case 'newest':
       default:
-        return new Date(b.uploadDate) - new Date(a.uploadDate);
+        return new Date(b.upload_date) - new Date(a.upload_date);
     }
   });
 }
 
 /**
- * Reads ?category=, ?semester=, ?year= off the current URL and turns
- * them into a partial state object, validated against the same real
+ * Reads ?category=, ?semester=, ?year=, ?sort= off the current URL and
+ * turns them into a partial state object, validated against the real
  * taxonomies the rest of the app uses — an unrecognized or malformed
  * value is dropped rather than passed through, so a bad link can
- * never leave the toolbar/grid in a broken state; it just falls back
- * to DEFAULT_STATE for that field. See the Milestone 2.1 addendum in
- * this file's header for why these three params exist and why
- * semester/year don't have toolbar controls the way category does.
+ * never leave the toolbar/grid in a broken state.
  *
  * @param {string} search - window.location.search, passed in for testability.
+ * @param {string[]} validCategorySlugs - real category slugs + ARCHIVE_SENTINEL, from mount()
  * @returns {Partial<typeof DEFAULT_STATE>}
  */
-function parseDeepLinkFilters(search) {
+function parseDeepLinkFilters(search, validCategorySlugs) {
   const params = new URLSearchParams(search);
   const next = {};
 
   const category = params.get('category');
-  if (category && RESOURCE_CATEGORY_LIST.includes(category)) {
+  if (category && validCategorySlugs.includes(category)) {
     next.category = category;
   }
 
@@ -352,16 +260,17 @@ function parseDeepLinkFilters(search) {
     if (year) next.year = year.label;
   }
 
-  // Milestone 2.2 — lets the homepage's top-nav "Uploads" link land
-  // here with an explicit, self-documenting `?sort=newest` instead of
-  // silently depending on DEFAULT_STATE's own default. Same
-  // validate-or-drop shape as the filters above.
   const sort = params.get('sort');
   if (sort && SORT_VALUES.includes(sort)) {
     next.sort = sort;
   }
 
   return next;
+}
+
+/** Merges a resource's real storage_path into a resolved public URL — shared by both branches below. */
+async function withPublicUrl(resource) {
+  return { ...resource, publicUrl: await getPublicUrl(ACADEMIC_RESOURCES_BUCKET, resource.storage_path) };
 }
 
 export class VaultPage extends BasePage {
@@ -372,39 +281,10 @@ export class VaultPage extends BasePage {
   async mount(container) {
     removeChildren(container);
 
-    let allResources = [];
-    // ?category=/?semester=/?year=/?sort= from a homepage link, if any
-    // — see parseDeepLinkFilters() and the Milestone 2.1 addendum
-    // above. Milestone 2.3: when NONE of those are present, fall back
-    // to whatever this tab last had open this session (Part 7,
-    // "Navigation Memory") — see this file's own Milestone 2.3
-    // addendum up top for why a deep link always wins outright instead
-    // of blending with it.
-    const deepLinkFilters = parseDeepLinkFilters(window.location.search);
-    const remembered = Object.keys(deepLinkFilters).length === 0 ? getFilterState('vault') : null;
-    let state = { ...DEFAULT_STATE, ...remembered, ...deepLinkFilters };
-
-    /** Milestone 2.3 — call after every `state =` reassignment below. */
-    function persistState() {
-      saveFilterState('vault', state);
-    }
-
     const page = createElement('div', { classNames: ['vault-page'] });
 
     // ── Header ──
     const header = createElement('header', { classNames: ['vault-header'] });
-    // Final Stabilization sprint, Part 2 ("no page should become a dead
-    // end" / "the ChE Vault logo should always return Home... include a
-    // Home button inside the Vault shell"). Vault had no way back to the
-    // marketing homepage at all before this — VAULT_HUB_LINKS below is
-    // lateral navigation *within* the app (Dashboard/Search/Academic/
-    // Archive/Management Center), a different concept from leaving the
-    // app entirely, so this is deliberately its own small link rather
-    // than a 6th hub pill — same split components/dashboard/Sidebar.js
-    // already makes between its own "Back to Vault" link and its six
-    // SIDEBAR_NAV_ITEMS. Visually reuses .vault-semester-back's existing
-    // arrow+label treatment (styles/pages/vault.css) under a new class
-    // name, rather than inventing a new pattern.
     header.appendChild(createElement('a', {
       classNames: ['vault-home-link'],
       attrs: { href: '/', 'aria-label': 'ChE Vault home' },
@@ -416,79 +296,110 @@ export class VaultPage extends BasePage {
     header.appendChild(createElement('h1', { text: 'Resource Library' }));
     header.appendChild(createElement('p', {
       classNames: ['vault-subtitle'],
-      text: 'Search, filter, and browse every study resource in one place.',
+      text: 'Browse by category, or search the whole library in one place.',
     }));
 
-    // ── Hub navigation (Milestone 2.1) — see VAULT_HUB_LINKS above ──
     const hubNav = createVaultHubNav();
-
     const headerRow = createElement('div', { classNames: ['vault-header-row'] }, [header, hubNav]);
     page.appendChild(headerRow);
 
-    // ── Semester scope banner (Milestone 2.2, Part 3) — hidden unless
-    // ?semester= is present; renderScope() below fills or empties it. ──
     const scopeEl = createElement('div', { classNames: ['vault-semester-scope-slot'] });
     page.appendChild(scopeEl);
 
-    // ── Toolbar (search + filters + sort) ──
+    const mainEl = createElement('div', { classNames: ['vault-main'] });
+    page.appendChild(mainEl);
+
+    container.appendChild(page);
+
+    // Categories: fetched once per page visit — every branch below
+    // (deep-link validation, the hub, the semester-scoped toolbar's
+    // dropdown, a category detail view) shares this one result.
+    const categoriesResult = await getCategories();
+    if (!categoriesResult.success) {
+      logger.warn('[VaultPage] Failed to load categories:', categoriesResult.error);
+    }
+    const categories = categoriesResult.success ? categoriesResult.data : [];
+    const categoryBySlug = new Map(categories.map((c) => [c.slug, c]));
+    categoryBySlug.set(ARCHIVE_VIRTUAL_CATEGORY.slug, ARCHIVE_VIRTUAL_CATEGORY);
+    const validCategorySlugs = [...categoryBySlug.keys()];
+
+    const deepLinkFilters = parseDeepLinkFilters(window.location.search, validCategorySlugs);
+    const remembered = Object.keys(deepLinkFilters).length === 0 ? getFilterState('vault') : null;
+    let state = { ...DEFAULT_STATE, ...remembered, ...deepLinkFilters };
+    // A remembered session value from before this milestone (or a
+    // renamed/removed category) is dropped rather than trusted blindly
+    // — same "validate or fall back to default" principle
+    // parseDeepLinkFilters() already applies to a URL param.
+    if (state.category && !categoryBySlug.has(state.category)) state.category = '';
+
+    function persistState() {
+      saveFilterState('vault', state);
+    }
+
+    if (state.semester) {
+      await this._mountSemesterScopedView({ mainEl, scopeEl, state, persistState, categories });
+    } else {
+      await this._mountHubAndCategoryView({ mainEl, state, persistState, categories, categoryBySlug });
+    }
+  }
+
+  /**
+   * The existing flat, toolbar-filtered grid — unchanged in shape from
+   * before this milestone. `state.semester` is fixed for the page's
+   * whole lifetime (see this file's header), so unlike the hub/
+   * category branch below, nothing here needs to swap between
+   * different top-level views at runtime — only the grid re-renders,
+   * on every toolbar/chip change, exactly as before.
+   */
+  async _mountSemesterScopedView({ mainEl, scopeEl, state: initialState, persistState, categories }) {
+    let state = initialState;
+    let allResources = [];
+
+    const categoryOptions = [
+      ...categories.map((c) => ({ value: c.slug, label: c.name })),
+      { value: ARCHIVE_VIRTUAL_CATEGORY.slug, label: ARCHIVE_VIRTUAL_CATEGORY.name },
+    ];
+
     const toolbar = createResourceToolbar({
-      categoryOptions: RESOURCE_CATEGORY_LIST,
+      categoryOptions,
       onChange: (nextState) => {
-        // Milestone 2.2 bug fix: merge, don't replace. nextState is
-        // ResourceToolbar's own state shape (search/category/subject/
-        // fileType/sort — see its currentState()) and has no
-        // semester/year keys at all. Replacing `state` wholesale here
-        // used to silently erase a deep-linked semester/year scope
-        // the instant the user touched *any* toolbar control — the
-        // opposite of Part 3's "each semester page should only show
-        // that semester's resources." Merging keeps semester/year
-        // untouched since only the toolbar's own fields ever appear
-        // in nextState.
         state = { ...state, ...nextState };
         persistState();
         renderScope();
         renderGrid();
       },
     });
-    page.appendChild(toolbar.el);
-    // Reflects a deep-linked ?category= (or a remembered filter, see
-    // above) in the dropdown itself — no-op if `state` is still
-    // exactly DEFAULT_STATE, since setState() just re-applies it as-is.
+    mainEl.appendChild(toolbar.el);
     toolbar.setState(state);
 
-    // ── Status line — also the aria-live announcer for loading/result counts ──
     const statusEl = createElement('p', {
       classNames: ['vault-status'],
       attrs: { 'aria-live': 'polite' },
       text: 'Loading resources…',
     });
-    page.appendChild(statusEl);
+    mainEl.appendChild(statusEl);
 
-    // ── Results grid ──
     const gridEl = createElement('div', {
       classNames: ['vault-resource-grid'],
       attrs: { 'aria-label': 'Study resources', 'aria-busy': 'true' },
     });
-    page.appendChild(gridEl);
-
-    container.appendChild(page);
+    mainEl.appendChild(gridEl);
 
     function handleResetFilters() {
-      state = { ...DEFAULT_STATE };
+      state = { ...DEFAULT_STATE, semester: state.semester, year: state.year };
       persistState();
       toolbar.setState(state);
       renderScope();
       renderGrid();
     }
 
-    // ── Semester scope banner (Milestone 2.2, Part 3) ──
     function renderScope() {
       removeChildren(scopeEl);
-      if (!state.semester) return; // no deep-linked semester — banner stays empty/hidden
+      if (!state.semester) return;
       scopeEl.appendChild(createSemesterScopeBanner(state, (nextCategory) => {
         state = { ...state, category: nextCategory };
         persistState();
-        toolbar.setState(state); // keeps the toolbar's own dropdown in sync with a chip click
+        toolbar.setState(state);
         renderScope();
         renderGrid();
       }));
@@ -496,16 +407,10 @@ export class VaultPage extends BasePage {
 
     function renderGrid() {
       const visible = filterAndSortResources(allResources, state);
-
       removeChildren(gridEl);
 
-      // Milestone 2.2, Part 6: a semester that genuinely has no
-      // resources yet (independent of any category/search the user
-      // may have layered on top) gets a distinct "Coming soon" state
-      // — "Reset Filters" doesn't help when there's nothing in the
-      // semester to reset back to.
       const semesterIsEmpty = Boolean(state.semester)
-        && !allResources.some((resource) => resource.semesterId === state.semester);
+        && !allResources.some((resource) => resource.semester_label === state.semester);
 
       if (visible.length === 0 && semesterIsEmpty) {
         gridEl.appendChild(createEmptyState({
@@ -528,46 +433,208 @@ export class VaultPage extends BasePage {
       }
 
       const total = allResources.length;
-      // semester/year have no toolbar control (see the Milestone 2.1
-      // addendum above), so this is the only visible confirmation of
-      // *why* the grid is scoped when a homepage card/shortcut linked
-      // here with one applied. Doesn't fire for category — the
-      // dropdown itself already shows that (toolbar.setState() above).
       const scopeNote = state.semester || state.year ? ` for ${state.semester || state.year}` : '';
       statusEl.textContent = `Showing ${visible.length} of ${total} resource${total === 1 ? '' : 's'}${scopeNote}`;
     }
 
     renderScope();
 
-    // ── Loading state: skeleton cards while the (mock) fetch is in flight ──
     for (let i = 0; i < SKELETON_COUNT; i += 1) {
       gridEl.appendChild(createResourceCardSkeleton());
     }
 
-    // ── Fetch (mock, simulated latency — see resourceLibrary.service.js) ──
-    const { data } = await getLibraryResources();
-    allResources = data || [];
+    const result = await getResources({ activeOnly: true });
+    if (!result.success) {
+      logger.warn('[VaultPage] Failed to load resources:', result.error);
+    }
+    allResources = await Promise.all((result.success ? result.data : []).map(withPublicUrl));
     gridEl.removeAttribute('aria-busy');
 
-    // Subject / File Type options are derived from the actual data
-    // rather than hardcoded, so the dropdowns never offer a choice
-    // that would always return zero results.
-    const subjects = [...new Set(allResources.map((r) => r.subjectId).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b));
-    const fileTypes = [...new Set(allResources.map((r) => r.fileType).filter(Boolean))]
+    const subjects = [...new Map(allResources.map((r) => [r.subject_id, r.subject_name]).filter(([id]) => id)).entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    const fileTypes = [...new Set(allResources.map((r) => r.file_type).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b));
     toolbar.setFilterOptions({ subjects, fileTypes });
 
     renderGrid();
   }
 
+  /**
+   * The new (Milestone 3.3) category-card hub, and the category detail
+   * view a card click enters — a dynamic pair, swapped back and forth
+   * via clicks the same way pages/admin/AdminResourcesPage.js's own
+   * hub/category-detail views are, reusing that exact
+   * fetch-then-replace-the-active-panel pattern. Never touches
+   * `state.semester` — see this file's header for why that's fixed for
+   * the page's whole lifetime and doesn't need to interoperate with
+   * this branch at runtime.
+   */
+  async _mountHubAndCategoryView({ mainEl, state: initialState, persistState, categories, categoryBySlug }) {
+    let state = initialState;
+    let activePanelEl = null;
+    let renderToken = 0;
+
+    const showHub = () => {
+      state = { ...state, category: '' };
+      persistState();
+      renderActivePanel();
+    };
+
+    const showCategory = (categorySlug) => {
+      state = { ...state, category: categorySlug };
+      persistState();
+      renderActivePanel();
+    };
+
+    const renderActivePanel = async () => {
+      const thisRender = ++renderToken;
+      const activeCategory = state.category ? categoryBySlug.get(state.category) : null;
+
+      const nextPanelEl = activeCategory
+        ? await this._buildStudentCategoryPanel(activeCategory, state, persistState, showHub)
+        : await this._buildStudentHubPanel(categories, showCategory);
+
+      if (thisRender !== renderToken) return;
+
+      if (activePanelEl && activePanelEl.isConnected) {
+        mainEl.replaceChild(nextPanelEl, activePanelEl);
+      } else {
+        mainEl.appendChild(nextPanelEl);
+      }
+      activePanelEl = nextPanelEl;
+    };
+
+    await renderActivePanel();
+  }
+
+  /** Hub panel: one card per real category + the synthetic Archive card, each with a live count. */
+  async _buildStudentHubPanel(categories, onSelectCategory) {
+    const countsResult = await getResourceCounts();
+    if (!countsResult.success) {
+      logger.warn('[VaultPage] Failed to load resource counts:', countsResult.error);
+    }
+    const counts = countsResult.success ? countsResult.data : { byCategory: {}, archive: 0, total: 0 };
+
+    const toCard = (category, count) => {
+      const displayMeta = getCategoryDisplayMeta(category.slug);
+      return {
+        key: category.slug,
+        label: category.name,
+        count,
+        icon: displayMeta.icon,
+        accent: displayMeta.accent,
+        description: category.description,
+      };
+    };
+
+    const cardCategories = [
+      ...categories.map((category) => toCard(category, counts.byCategory[category.id] || 0)),
+      toCard(ARCHIVE_VIRTUAL_CATEGORY, counts.archive || 0),
+    ];
+
+    // No onUpload — students don't upload; ResourcesPage.js's header
+    // button is conditional on this prop as of this milestone.
+    return createResourcesPage({ categories: cardCategories, onSelectCategory });
+  }
+
+  /**
+   * Category detail panel: ResourceCategoryPage.js's shell (back
+   * button, icon, name, description) with a Subject/File Type/Sort
+   * toolbar (no search, no category select — see this file's header)
+   * and a ResourceCard grid via renderResourceList. `category` here is
+   * either a real category row or ARCHIVE_VIRTUAL_CATEGORY; either way
+   * it has an `id`/`slug`/`name`/`description`, so this function
+   * doesn't need to know which.
+   */
+  async _buildStudentCategoryPanel(category, outerState, persistOuterState, onBack) {
+    const isArchive = category.slug === ARCHIVE_SENTINEL;
+    const result = isArchive
+      ? await getResources({ isArchive: true, activeOnly: true })
+      : await getResources({ categoryId: category.id, activeOnly: true });
+
+    if (!result.success) {
+      logger.warn(`[VaultPage] Failed to load "${category.name}" resources:`, result.error);
+    }
+    const resources = await Promise.all((result.success ? result.data : []).map(withPublicUrl));
+
+    const subjects = [...new Map(resources.map((r) => [r.subject_id, r.subject_name]).filter(([id]) => id)).entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    const fileTypes = [...new Set(resources.map((r) => r.file_type).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+    const renderResourceList = (categoryResources) => {
+      const wrap = createElement('div', { classNames: ['vault-category-detail-body'] });
+
+      const toolbar = createResourceToolbar({
+        showSearch: false,
+        showCategoryFilter: false,
+        onChange: (nextState) => {
+          outerState.subject = nextState.subject;
+          outerState.fileType = nextState.fileType;
+          outerState.sort = nextState.sort;
+          persistOuterState();
+          renderGrid();
+        },
+      });
+      toolbar.setFilterOptions({ subjects, fileTypes });
+      toolbar.setState({ subject: outerState.subject, fileType: outerState.fileType, sort: outerState.sort });
+      wrap.appendChild(toolbar.el);
+
+      const gridEl = createElement('div', {
+        classNames: ['vault-resource-grid'],
+        attrs: { 'aria-label': `${category.name} resources` },
+      });
+      wrap.appendChild(gridEl);
+
+      function renderGrid() {
+        // Irrelevant dimensions forced neutral regardless of what's
+        // lingering in outerState (e.g. a stale search query from a
+        // previous hub/semester-scoped visit) — this view has no
+        // search box or category select to have set them here. See
+        // filterAndSortResources()'s JSDoc.
+        const visible = filterAndSortResources(categoryResources, {
+          ...outerState, search: '', category: '', semester: '', year: '',
+        });
+        removeChildren(gridEl);
+        if (visible.length === 0) {
+          gridEl.appendChild(createEmptyState({
+            icon: '🔍',
+            title: 'No matching resources found.',
+            message: 'Try a different subject or file type.',
+            actionLabel: 'Clear filters',
+            onAction: () => {
+              outerState.subject = '';
+              outerState.fileType = '';
+              persistOuterState();
+              toolbar.setState({ subject: '', fileType: '', sort: outerState.sort });
+              renderGrid();
+            },
+          }));
+        } else {
+          visible.forEach((resource) => gridEl.appendChild(createResourceCard(resource)));
+        }
+      }
+
+      renderGrid();
+      return wrap;
+    };
+
+    return createResourceCategoryPage({
+      category: category.name,
+      categorySlug: category.slug,
+      meta: { ...getCategoryDisplayMeta(category.slug), description: category.description },
+      resources,
+      onBack,
+      renderResourceList,
+      // No onUpload — students don't upload.
+    });
+  }
+
   unmount() {
     // Nothing to tear down: no timers or subscriptions outlive mount()
     // beyond ResourceToolbar.js's own debounce, which is a plain
     // setTimeout scoped to elements discarded along with `container`.
-    // Documented explicitly (rather than just inheriting BasePage's
-    // no-op silently) so a future edit that *does* add a subscription
-    // doesn't forget to clean it up here.
   }
 }
 

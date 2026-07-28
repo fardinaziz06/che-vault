@@ -27,6 +27,7 @@
  *   getSemestersByYear(yearId)         — semesters for a year
  *   getSemesterWithSubjects(id)        — semester + nested subjects
  *   getSubjectsBySemester(semesterId)  — flat subject list
+ *   getAllSubjects()                   — every subject, all semesters (Milestone 3.3)
  *   createSubject(payload)             — insert new subject
  *   updateSubject(id, updates)         — patch subject fields
  *   deleteSubject(id)                  — hard delete (cascades resources)
@@ -351,6 +352,37 @@ export async function getSubjectsBySemester(semesterId, options = {}) {
   }
 
   return serviceCall(() => query, `${SERVICE}.getSubjectsBySemester`);
+}
+
+/**
+ * Fetch every subject across all semesters, with each subject's
+ * semester (and that semester's academic year) joined in — for the
+ * Subjects admin table (components/dashboard/SubjectsPanel.js, wired
+ * up in Milestone 3.3), which manages the whole table at once rather
+ * than one semester at a time, the same way AcademicYearsPanel.js /
+ * SemestersPanel.js already manage their entire tiers. The one new
+ * function this milestone adds to this file — every other export is
+ * unchanged. Mirrors getAllSemesters()'s own "fetch everything, join
+ * one level up" shape.
+ *
+ * @param {{ activeOnly?: boolean }} [options]
+ * @returns {Promise<ServiceResponse>}  data: (Subject & { semesters: Semester & { academic_years: AcademicYear } })[]
+ */
+export async function getAllSubjects(options = {}) {
+  const client = await getSupabaseClient();
+  if (!client) return notConfigured(`${SERVICE}.getAllSubjects`);
+
+  let query = client
+    .from('subjects')
+    .select('*, semesters(semester_number, label, academic_years(year_number, label))')
+    .order('display_order', { ascending: true })
+    .order('name',          { ascending: true });
+
+  if (options.activeOnly) {
+    query = query.eq('is_active', true);
+  }
+
+  return serviceCall(() => query, `${SERVICE}.getAllSubjects`);
 }
 
 /**

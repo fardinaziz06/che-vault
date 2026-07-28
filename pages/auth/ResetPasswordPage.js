@@ -110,7 +110,7 @@ export class ResetPasswordPage extends BasePage {
           createElement('p', { text: 'Your password has been updated.' }),
           createElement('a', {
             classNames: ['auth-secondary-btn'],
-            attrs: { href: '/vault', 'data-router-link': 'true' },
+            attrs: { href: '/pages/vault', 'data-router-link': 'true' },
             text: 'Continue to ChE Vault',
           }),
         ]));
