@@ -972,6 +972,245 @@
   max-width: 420px;
 }
 
+/* ─── User Management (Sprint 2 — User Management, Phase 1) ────────
+   Read-only admin page over `profiles`: search field, status line,
+   row list (avatar + name + role badge + joined date), and its
+   loading skeleton. `.admin-role-badge` / `.stat-card` / `.stat-grid`
+   above are reused as-is for the role badge and stats row — nothing
+   new added for those. `.users-list` mirrors `.resources-list` above
+   exactly (same surface/border/radius/gap language) so this reads as
+   another panel in the same console, not a bolt-on. */
+
+.users-search-field {
+  position: relative;
+  max-width: 360px;
+  margin-bottom: 16px;
+}
+
+.users-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.users-search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 34px;
+  color: var(--text);
+  font-family: var(--ff-body);
+  font-size: 14px;
+}
+
+.users-search-input::placeholder {
+  color: var(--text3);
+}
+
+.users-search-input:focus {
+  outline: none;
+  border-color: var(--teal);
+}
+
+.users-search-input:disabled,
+.users-search-clear:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.users-search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.users-search-clear:hover {
+  color: var(--text);
+  background: var(--bg3);
+}
+
+.users-status {
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  margin-bottom: 12px;
+}
+
+.users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.users-list-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  padding: 14px 18px;
+}
+
+.users-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  color: var(--bg);
+  font-family: var(--ff-display);
+  font-weight: 600;
+  font-size: 15px;
+  overflow: hidden;
+}
+
+.users-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.users-list-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.users-list-item-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.users-list-item-name {
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.users-list-item-meta {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  color: var(--text3);
+  letter-spacing: 0.02em;
+}
+
+.users-list-item--skeleton .users-avatar {
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 37%, var(--bg3) 63%);
+  background-size: 400px 100%;
+  animation: users-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.users-skeleton-line {
+  display: block;
+  height: 11px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 37%, var(--bg3) 63%);
+  background-size: 400px 100%;
+  animation: users-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.users-skeleton-line--name {
+  width: 45%;
+  max-width: 160px;
+  height: 13px;
+}
+
+.users-skeleton-line--meta {
+  width: 30%;
+  max-width: 110px;
+}
+
+@keyframes users-skeleton-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+/* ─── Empty state (components/common/EmptyState.js) ──────────────────
+   Generic component; styled here for the Admin Console since this
+   route doesn't link styles/pages/vault.css (that file's only other
+   caller today). Same visual family as .stat-card / .resources-empty-state
+   above — surface card, centered icon + heading. Reused as-is for User
+   Management's empty AND error states, just different icon / title /
+   message / action per call site — see AdminUsersPage.js. */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 240px;
+  padding: 40px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.empty-state-icon {
+  font-size: 32px;
+}
+
+.empty-state-title {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.empty-state-message {
+  color: var(--text2);
+  font-size: 13.5px;
+  max-width: 380px;
+}
+
+.empty-state-action {
+  margin-top: 6px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.empty-state-action:hover {
+  background: rgba(93, 202, 165, 0.2);
+}
+
 /* ─── Loading / unauthorized states ─────────────────────────────── */
 
 .admin-gate-loading {
@@ -1134,5 +1373,29 @@
   .semesters-action-btn,
   .subjects-action-btn {
     width: 100%;
+  }
+
+  /* ── User Management (Sprint 2 — User Management, Phase 1) ──────
+     Same shrink treatment .resources-list-item and
+     .resources-empty-state already get above, applied to the users
+     list/avatar and its empty/error state. */
+  .users-search-field {
+    max-width: none;
+  }
+
+  .users-list-item {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .users-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+  }
+
+  .empty-state {
+    min-height: 180px;
+    padding: 28px 16px;
   }
 }
