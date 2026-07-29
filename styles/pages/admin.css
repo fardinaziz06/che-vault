@@ -1224,6 +1224,188 @@
   letter-spacing: 0.04em;
 }
 
+/* ─── Settings (Sprint 2 — Settings, Phase 1) ───────────────────────
+   Phase 1 is UI only — General/Branding have nothing behind them yet
+   (see pages/admin/AdminSettingsPage.js's own header). Panel shell
+   reuses .academic-years-panel's exact surface/border/radius/gap
+   language above so this reads as another panel in the same console,
+   not a bolt-on (same reasoning the User Management rules above give
+   for .users-list). Field/input recipe matches the dialogs' shared
+   inline CONTROL_BASE_STYLE/LABEL_STYLE/FIELD_STYLE (see e.g.
+   components/dashboard/AddSubjectDialog.js), expressed as real
+   classes here since this is a page, not a dialog. */
+
+.settings-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.settings-section-header h2 {
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.settings-section-header p {
+  color: var(--text2);
+  font-size: 13px;
+}
+
+.settings-grid,
+.settings-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-label {
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text2);
+}
+
+.settings-input {
+  width: 100%;
+  font-family: var(--ff-body);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.settings-input::placeholder {
+  color: var(--text3);
+}
+
+.settings-input:focus {
+  outline: none;
+  border-color: var(--teal);
+}
+
+.settings-branding-grid {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+}
+
+.settings-branding-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  background: var(--bg3);
+  border: 1px dashed var(--border2);
+  border-radius: 12px;
+  padding: 20px 16px;
+}
+
+.settings-branding-box--logo {
+  min-height: 160px;
+}
+
+.settings-branding-box--banner {
+  min-height: 120px;
+}
+
+.settings-branding-icon {
+  font-size: 26px;
+  opacity: 0.8;
+}
+
+.settings-branding-label {
+  font-family: var(--ff-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text2);
+}
+
+.settings-branding-note {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.settings-info-card {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-info-icon {
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+.settings-info-value {
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.settings-info-label {
+  font-size: 12px;
+  color: var(--text2);
+}
+
+.settings-save-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.settings-save-note {
+  color: var(--text2);
+  font-size: 13px;
+}
+
+.settings-save-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+.settings-save-btn:hover {
+  background: rgba(93, 202, 165, 0.2);
+}
+
 /* ─── Responsive: tablet & mobile ───────────────────────────────── */
 
 @media (max-width: 1024px) {
@@ -1397,5 +1579,37 @@
   .empty-state {
     min-height: 180px;
     padding: 28px 16px;
+  }
+
+  /* ── Settings (Sprint 2 — Settings, Phase 1) ────────────────────
+     Same panel-padding shrink every other admin panel gets at this
+     width (.academic-years-panel above). Branding's fixed 200px/1fr
+     grid collapses to one column; the Save row stacks and its button
+     goes full-width, same treatment .academic-action-btn gets above. */
+  .settings-section {
+    padding: 16px;
+  }
+
+  .settings-grid,
+  .settings-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-branding-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-branding-box--logo {
+    min-height: 120px;
+  }
+
+  .settings-save-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .settings-save-btn {
+    width: 100%;
+    justify-content: center;
   }
 }
