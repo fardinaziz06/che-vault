@@ -4593,11 +4593,16 @@ if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
   // across reloads), swap the sign-in link so a signed-in person
   // isn't shown a sign-in prompt on their own homepage — same
   // nav-cta element, same position, same styling; only the
-  // label/destination change. href points at /pages/vault, not the
-  // short /vault path, matching every other outbound link on this
-  // page (e.g. "Enter ChE Vault" above) — see config/routes.config.js's
-  // field reference for why the short path isn't a real, directly
-  // servable location the way /pages/vault is.
+  // label/destination change.
+  //
+  // Phase 1 (My Account) bug fix: this used to point "My Account" at
+  // /pages/vault, so clicking it just opened the Vault instead of an
+  // account page. It now points at /pages/account
+  // (config/routes.config.js's new ACCOUNT route) — the same real,
+  // directly-servable path convention as every other outbound link on
+  // this page (e.g. "Enter ChE Vault" above uses /pages/vault, not
+  // the short /vault — see that file's field reference for why the
+  // short path alone isn't a real, directly servable location).
   import { getSession } from '/services/auth.service.js';
 
   const signInLink = document.getElementById('nav-sign-in-link');
@@ -4605,8 +4610,8 @@ if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
   getSession().then((session) => {
     if (session?.user && signInLink) {
       signInLink.textContent = 'My Account';
-      signInLink.setAttribute('href', '/pages/vault');
-      signInLink.setAttribute('aria-label', 'Go to your ChE Vault account');
+      signInLink.setAttribute('href', '/pages/account');
+      signInLink.setAttribute('aria-label', 'Go to My Account');
     }
   });
 </script>

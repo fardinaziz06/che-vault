@@ -1,0 +1,222 @@
+/**
+ * styles/pages/account.css
+ * ─────────────────────────────────────────────────────────────────
+ * Styles for the My Account page (Phase 1 — My Account). Same
+ * surface/border/radius/spacing language as styles/pages/about.css
+ * and styles/pages/vault.css, scoped under its own `.account-*`
+ * prefix — a genuinely distinct feature (a personal profile card),
+ * not the same JS-rendered shape as Vault/Search, so it gets its own
+ * small file rather than borrowing their classes — see
+ * styles/pages/about.css's own header for why that's the existing
+ * convention here, not a one-off.
+ *
+ * Assumes tokens.css, reset.css, and base.css are linked first — see
+ * pages/account/index.html. The back-home link at the top of that
+ * file reuses base.css's .back-to-vault as-is (styling only — it's a
+ * generic top-left "back" pill, not vault-specific), the same way
+ * pages/about/index.html already does.
+ *
+ * .account-role-badge's three color variants are the same
+ * teal/blue/purple-on-transparent treatment styles/pages/admin.css's
+ * .admin-role-badge already uses for Student/Admin/Super Admin —
+ * values copied so the same role always reads as the same color
+ * everywhere, without linking admin.css into a non-admin page.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Page shell ─────────────────────────────────────────────── */
+
+.account-page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 40px 32px 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.account-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.account-header h1 {
+  font-size: 28px;
+  color: var(--text);
+}
+
+/* ─── Profile card ───────────────────────────────────────────── */
+
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px;
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.account-avatar {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--teal);
+  font-family: var(--ff-display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-name-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.account-display-name {
+  font-family: var(--ff-display);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.account-role-badge {
+  align-self: flex-start;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  white-space: nowrap;
+}
+
+.account-role-badge--admin {
+  color: var(--blue);
+  border-color: rgba(55, 138, 222, 0.35);
+  background: rgba(55, 138, 222, 0.1);
+}
+
+.account-role-badge--super_admin {
+  color: var(--purple);
+  border-color: rgba(155, 140, 240, 0.35);
+  background: rgba(155, 140, 240, 0.1);
+}
+
+.account-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-field dt {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.account-field dd {
+  font-family: var(--ff-body);
+  font-size: 15px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.account-logout-btn {
+  align-self: flex-start;
+  padding: 11px 20px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--ff-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.account-logout-btn:hover,
+.account-logout-btn:focus-visible {
+  border-color: var(--red);
+  color: var(--red);
+  background: rgba(226, 67, 74, 0.08);
+}
+
+.account-logout-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.account-gate-loading {
+  padding: 60px 32px;
+  text-align: center;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 14px;
+}
+
+.account-load-note {
+  font-size: 13px;
+  color: var(--text3);
+  font-style: italic;
+}
+
+/* ─── Responsive ─────────────────────────────────────────────── */
+
+@media (max-width: 520px) {
+  .account-page {
+    padding: 32px 20px 96px;
+  }
+
+  .account-card {
+    padding: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-logout-btn {
+    transition: none;
+  }
+}

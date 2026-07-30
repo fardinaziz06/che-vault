@@ -182,6 +182,27 @@
  *     an explicit product decision this milestone's spec preserves,
  *     not an oversight; see pages/auth/README.md for where auth is
  *     actually required (accounts, profiles, uploads, admin).
+ *
+ * Phase 1 (My Account):
+ *   - One route added: ACCOUNT (`/account`) — the homepage's
+ *     session-aware nav swap ("Sign in" -> "My Account") used to open
+ *     the Vault by mistake; it now opens this dedicated, read-only
+ *     profile page instead. Same `pages/<name>/` + `historyPath`
+ *     shape as VAULT/SEARCH (the file lives at
+ *     pages/account/index.html, not a real top-level path — see the
+ *     field reference above), since this route follows their
+ *     structure, not ADMIN_*'s.
+ *   - `requiresAuth: true`, but every signed-in role may open it —
+ *     students included, not an Admin-only area — so `minRole` is
+ *     explicitly `ROLES.STUDENT` (the lowest tier) rather than
+ *     omitted. Omitting it would fall back to
+ *     services/permissions.service.js#canAccessRoute()'s legacy
+ *     "Admin or above" default (see the field reference above),
+ *     which would have silently locked students out of their own
+ *     account page.
+ *   - `showInNav: false`, same as every ADMIN_* route: the homepage's
+ *     nav swap is this route's only entry point for now, not a public
+ *     Navbar/Footer listing.
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -288,6 +309,23 @@ export const ROUTES = Object.freeze({
     module: '/pages/auth/ResetPasswordPage.js',
     rootId: 'auth-app',
     requiresAuth: false,
+    showInNav: false,
+    status: 'implemented',
+  },
+
+  // ─── Account — Phase 1 (My Account) ────────────────────────────────
+  // A signed-in user's own read-only profile page. Any authenticated
+  // role may open it — see minRole below and this file's header.
+
+  ACCOUNT: {
+    id: 'account',
+    path: '/account',
+    historyPath: '/pages/account', // real, direct-200 URL (no server redirect) — file lives under pages/, same reasoning as VAULT/SEARCH above
+    title: 'My Account',
+    file: 'pages/account/index.html',
+    module: '/pages/account/AccountPage.js',
+    requiresAuth: true,
+    minRole: ROLES.STUDENT, // lowest tier — Admin/Super Admin are also admitted (roleAtLeast()); NOT omitted, see this file's header for why
     showInNav: false,
     status: 'implemented',
   },
