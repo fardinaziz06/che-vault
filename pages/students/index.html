@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student Directory · ChE Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@300;400;500&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/reset.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/pages/students.css">
+</head>
+<body>
+<div id="students-app">
+  <div class="students-gate-loading">Loading student directory…</div>
+</div>
+<script type="module">
+  import { StudentsPage } from '/pages/students/StudentsPage.js';
+  import { router } from '/services/router.service.js';
+
+  const root = document.getElementById('students-app');
+  const page = new StudentsPage();
+  page.mount(root);
+
+  // Same registration every page in this project does — see
+  // pages/vault/index.html's matching bootstrap script for the full
+  // picture. Students has no client-side-swap sibling (no shared
+  // rootId with another route — see config/routes.config.js's
+  // STUDENTS entry), so this only wires up Back/Forward + the shared
+  // nav-progress/notification chrome; every navigation away from here
+  // is still a real page load — same situation
+  // pages/account/index.html documents for itself.
+  router.setActivePage(page, root);
+  router.init();
+
+  window.addEventListener('beforeunload', () => page.unmount(root));
+</script>
+</body>
+</html>

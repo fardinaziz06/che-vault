@@ -1,0 +1,1543 @@
+/**
+ * styles/pages/vault.css
+ * ─────────────────────────────────────────────────────────────────
+ * Styles for the Vault page (Phase 4.3 — Student Resource Library
+ * Experience). Same surface/border/radius/spacing language as
+ * styles/pages/admin.css's Resource Manager section (`.resources-*`)
+ * — this page reads as part of the same product, not a bolt-on —
+ * but scoped under its own `.vault-*` prefix throughout, since this
+ * is a public/student page rather than part of the Admin Console.
+ *
+ * Assumes tokens.css, reset.css, and base.css are linked first — see
+ * pages/vault/index.html and styles/README.md's recommended <head>
+ * order.
+ *
+ * Addendum — Milestone 2.1 (Unified Navigation & Application
+ * Architecture): the Phase 4.3 Integration Fix's single
+ * `.vault-search-page-link` (one link out, to Search) is generalized
+ * below into `.vault-hub-nav` / `.vault-hub-link` — Vault's own
+ * "every major feature is one click away" hub nav, per the milestone
+ * spec. Same token language and the same slot in `.vault-header-row`
+ * the single link already occupied; nothing about that layout changed,
+ * just what's inside it.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* Screen-reader only — same recipe as index.html's own .sr-only,
+   kept local here rather than added to the shared base.css, since
+   this phase's footprint should stay limited to what it touches. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.vault-gate-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Page shell ─────────────────────────────────────────────── */
+
+.vault-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 32px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.vault-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Final Stabilization sprint, Part 2 — see pages/vault/VaultPage.js's
+   mount() comment above the element this styles. Same treatment as
+   .vault-semester-back below, on purpose (one visual language for
+   "small link back to somewhere"); align-self is needed here (and
+   isn't on .vault-semester-back) because this one sits inside
+   .vault-header's column flex, which stretches children full-width
+   by default. */
+.vault-home-link {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.vault-home-link:hover,
+.vault-home-link:focus-visible {
+  color: var(--teal);
+}
+
+.vault-eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.vault-header h1 {
+  font-size: 32px;
+  color: var(--text);
+}
+
+.vault-subtitle {
+  font-size: 15px;
+  color: var(--text2);
+  max-width: 560px;
+}
+
+/* ─── Header row + Hub navigation (Milestone 2.1) ─────────────────
+   Wraps .vault-header so the hub nav can sit alongside it without
+   altering .vault-header's own internal (column) layout. */
+
+.vault-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.vault-hub-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.vault-hub-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.vault-hub-link:hover,
+.vault-hub-link:focus-visible {
+  border-color: var(--teal);
+  color: var(--text);
+  background: var(--bg3);
+}
+
+/* The pill representing wherever the user already is (Dashboard, i.e.
+   Vault itself) — same "current section" treatment as
+   .admin-nav-link.is-active in styles/pages/admin.css, so the two
+   hub navs (Vault's and the Admin Console's) read as the same
+   language even though they're visually distinct components. */
+.vault-hub-link.is-current {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: rgba(93, 202, 165, 0.1);
+}
+
+/* ─── Semester scope banner (Milestone 2.2, Part 3) ─────────────
+   Shown only when a homepage semester card deep-links here
+   (?semester=) — see pages/vault/VaultPage.js's createSemesterScope-
+   Banner(). Same surface/border/radius token language as
+   .vault-hub-link above so it reads as part of the same page. */
+
+.vault-semester-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.vault-semester-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.vault-semester-back:hover,
+.vault-semester-back:focus-visible {
+  color: var(--teal);
+}
+
+.vault-semester-label {
+  flex-shrink: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--border2);
+  color: var(--text);
+  font-family: var(--ff-display);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.vault-semester-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.vault-semester-chip {
+  padding: 7px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  background: var(--bg3);
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.vault-semester-chip:hover,
+.vault-semester-chip:focus-visible {
+  border-color: var(--teal);
+  color: var(--text);
+}
+
+.vault-semester-chip.is-active {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: rgba(93, 202, 165, 0.1);
+}
+
+/* ─── Category hub + detail (Milestone 3.3) ─────────────────────
+   pages/vault/VaultPage.js's default landing view reuses
+   components/dashboard/ResourcesPage.js (hub grid) and
+   ResourceCategoryPage.js (category detail shell), the same
+   components the Admin Resource Manager uses at /admin/resources —
+   see _buildStudentHubPanel()/_buildStudentCategoryPanel(). Those
+   components render their own fixed `.resources-*` class names and
+   carry no CSS of their own; the only existing rules for them live in
+   styles/pages/admin.css, which this page never links. Mirrored here
+   verbatim (same tokens, same values) so the reused components match
+   the rest of this page instead of falling back to unstyled browser
+   buttons. `.resources-upload-btn*` and `.resources-list*` are
+   intentionally not included: VaultPage.js never passes `onUpload`
+   and always supplies its own renderResourceList, so neither class
+   is ever rendered here. */
+
+.resources-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.resources-hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.resources-hub-header h2 {
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.resources-category-card {
+  --card-accent: var(--teal);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  background:
+    radial-gradient(140% 100% at 18% 0%, color-mix(in srgb, var(--card-accent) 8%, transparent), transparent 60%),
+    var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 16px;
+  padding: 22px 20px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--ff-body);
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* FEATURE 1 (Folder-Based Navigation): a restrained lift + an
+   accent-tinted glow, the same recipe styles/pages/admin.css's own
+   copy of this rule already settled on (UI Polish phase, spec §10) —
+   kept identical across both files on purpose, same as every other
+   rule in this shared block's header comment. prefers-reduced-motion
+   needs no extra rule here — base.css's global one already collapses
+   this transition to ~0 for anyone who's asked for that. */
+.resources-category-card:hover {
+  background:
+    radial-gradient(140% 100% at 18% 0%, color-mix(in srgb, var(--card-accent) 14%, transparent), transparent 60%),
+    var(--bg3);
+  transform: translateY(-4px);
+  border-color: var(--card-accent);
+  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.5),
+    0 0 20px -6px color-mix(in srgb, var(--card-accent) 55%, transparent);
+}
+
+.resources-category-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card-accent) 16%, transparent);
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.resources-category-card:hover .resources-category-card-icon {
+  transform: scale(1.06);
+}
+
+.resources-category-card-name {
+  font-family: var(--ff-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-category-card-count {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  color: var(--text3);
+}
+
+.resources-category-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.resources-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 8px 20px -16px rgba(0, 0, 0, 0.85);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.resources-back-link:hover,
+.resources-back-link:focus-visible {
+  color: var(--text);
+  border-color: var(--teal);
+  background: var(--bg3);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -17px rgba(0, 0, 0, 0.95);
+}
+
+.resources-back-link:focus-visible {
+  outline: 2px solid rgba(93, 202, 165, 0.28);
+  outline-offset: 2px;
+}
+
+.resources-back-link:active {
+  transform: translateY(0);
+  box-shadow: 0 5px 14px -14px rgba(0, 0, 0, 0.9);
+}
+
+.resources-back-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.resources-back-link-icon svg {
+  display: block;
+}
+
+/* Previous Page uses the same labeled control treatment as the other
+   Archive navigation buttons so the whole row stays visually aligned. */
+.resources-back-link--previous {
+  flex: 0 0 auto;
+  min-width: 104px;
+  height: 40px;
+  padding-inline: 14px;
+}
+
+.resources-back-link--previous .resources-back-link-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.resources-nav-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+
+.resources-nav-row .resources-back-link {
+  align-self: center;
+}
+
+.resources-back-link[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .resources-nav-row {
+    gap: 8px;
+  }
+
+  .resources-nav-row .resources-back-link--hub {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .resources-nav-row .resources-back-link--previous {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 42px;
+    min-height: 42px;
+  }
+
+  .resources-nav-row .resources-back-link--hub,
+  .resources-nav-row .resources-back-link--previous {
+    min-height: 42px;
+  }
+}
+
+.resources-detail-header {
+  --card-accent: var(--teal);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.resources-detail-icon {
+  font-size: 30px;
+  line-height: 1;
+  color: var(--card-accent);
+  flex: none;
+}
+
+.resources-detail-header h2 {
+  font-family: var(--ff-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-detail-header p {
+  font-size: 13.5px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+.resources-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+
+.resources-empty-state-icon {
+  font-size: 30px;
+}
+
+.resources-empty-state-message {
+  font-family: var(--ff-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-empty-state-hint {
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 360px;
+}
+
+/* ─── Legacy folder-card styling retained for compatibility ─────────
+   The folder-first Vault now uses .vault-folder-* for active navigation.
+   These older Subject/semester-specific selectors remain harmless for
+   backwards compatibility with any older consumer and are intentionally
+   left visually unchanged. */
+
+.vault-subject-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.vault-subject-folder-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--ff-body);
+  transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.vault-subject-folder-card:hover,
+.vault-subject-folder-card:focus-visible {
+  background: var(--bg3);
+  border-color: var(--border2);
+  transform: translateY(-2px);
+}
+
+.vault-subject-folder-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(93, 202, 165, 0.12);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.vault-subject-folder-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0; /* lets the name below actually ellipsis instead of forcing the grid track wider */
+}
+
+.vault-subject-folder-name {
+  font-family: var(--ff-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault-subject-folder-count {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  color: var(--text3);
+}
+
+/* ─── Legacy breadcrumb selector ────────────────────────────────────
+   Reused by the current folder-first navigation where applicable. */
+
+.vault-folder-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 13.5px;
+}
+
+.vault-folder-breadcrumb-link {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.vault-folder-breadcrumb-link:hover,
+.vault-folder-breadcrumb-link:focus-visible {
+  color: var(--teal);
+  text-decoration: underline;
+}
+
+.vault-folder-breadcrumb-sep {
+  color: var(--text3);
+}
+
+.vault-folder-breadcrumb-current {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.vault-subject-detail {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Legacy semester-card styling ──────────────────────────────────
+   Current Vault navigation uses the same visual treatment through the
+   generic .vault-folder-* classes. These selectors remain compatible.
+   Same
+   "lighter, secondary" card language as .vault-subject-folder-card
+   above (see that rule's own comment for why), with a numbered badge
+   in place of the folder icon: semesters are already an ordered 1-8
+   sequence throughout this app (index.html's own #sem-grid), so a
+   number reads faster here than a generic glyph would. */
+
+.vault-semester-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.vault-semester-folder-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--ff-body);
+  transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.vault-semester-folder-card:hover,
+.vault-semester-folder-card:focus-visible {
+  background: var(--bg3);
+  border-color: var(--border2);
+  transform: translateY(-2px);
+}
+
+.vault-semester-folder-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(93, 202, 165, 0.12);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+  line-height: 1;
+}
+
+.vault-semester-folder-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0; /* lets the name below actually ellipsis instead of forcing the grid track wider */
+}
+
+.vault-semester-folder-name {
+  font-family: var(--ff-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault-semester-folder-count {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  color: var(--text3);
+}
+
+.vault-semester-detail {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Toolbar: search + filters + sort ──────────────────────── */
+
+.vault-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vault-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vault-search-icon {
+  position: absolute;
+  left: 16px;
+  font-size: 15px;
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.vault-search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 13px 44px;
+  font-family: var(--ff-body);
+  font-size: 14.5px;
+  color: var(--text);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vault-search-input::placeholder {
+  color: var(--text3);
+}
+
+.vault-search-input:hover {
+  border-color: var(--border2);
+  background: var(--bg3);
+}
+
+.vault-search-input:focus-visible {
+  border-color: var(--teal);
+  background: var(--bg3);
+}
+
+.vault-search-clear {
+  position: absolute;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.vault-search-clear:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+.vault-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vault-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vault-filter-field label {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.vault-filter-select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vault-filter-select:hover {
+  background: var(--surface);
+}
+
+.vault-filter-select:focus-visible {
+  border-color: var(--teal);
+}
+
+/* ─── Status line ────────────────────────────────────────────── */
+
+.vault-status {
+  font-family: var(--ff-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--text3);
+}
+
+/* ─── Resource grid + cards ──────────────────────────────────── */
+
+.vault-resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.vault-resource-card {
+  --card-accent: var(--teal);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 14px;
+  padding: 20px;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.vault-resource-card:hover {
+  background: var(--bg3);
+  transform: translateY(-2px);
+}
+
+.vault-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.vault-card-icon {
+  font-size: 26px;
+  line-height: 1;
+  color: var(--card-accent);
+  flex: none;
+}
+
+.vault-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.vault-card-title {
+  font-family: var(--ff-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vault-card-subject {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: var(--text2);
+}
+
+.vault-card-desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vault-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vault-card-badge {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  white-space: nowrap;
+}
+
+.vault-card-badge--category {
+  color: var(--card-accent);
+  border-color: var(--card-accent);
+  background: color-mix(in srgb, var(--card-accent) 14%, transparent);
+}
+
+.vault-card-badge--filetype {
+  color: var(--text2);
+}
+
+.vault-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  color: var(--text3);
+}
+
+/* ─── Card actions: Open / Open Resource ↗ ───────────────────────────
+   FEATURE 2 (Optional External URL) split what was a single
+   `.vault-card-open` link into a small action row that can hold up to
+   two: the file link (unchanged text/behavior — "Open →") and/or the
+   external-link one (new — "Open Resource ↗", never styled or worded
+   like a file download, per that feature's own explicit requirement).
+   `.vault-card-open` itself had no CSS anywhere before this — it was
+   rendering as a bare, default-underlined browser link — so this adds
+   its first real styling rather than just extending something already
+   designed. Both variants share one recipe, tinted with the card's
+   own --card-accent (already set per-category — see createResourceCard()
+   in components/vault/ResourceCard.js) so the action visually belongs
+   to its card without a second color decision. */
+
+.vault-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.vault-card-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+  color: var(--card-accent);
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.vault-card-open:hover,
+.vault-card-open:focus-visible {
+  background: color-mix(in srgb, var(--card-accent) 22%, transparent);
+  border-color: var(--card-accent);
+}
+
+/* ─── Skeleton loading state ─────────────────────────────────── */
+
+.vault-resource-card--skeleton {
+  --card-accent: var(--border2);
+  cursor: default;
+}
+
+.vault-resource-card--skeleton:hover {
+  background: var(--surface);
+  transform: none;
+}
+
+.vault-skeleton-block {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 37%, var(--bg3) 63%);
+  background-size: 400px 100%;
+  animation: vault-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.vault-skeleton-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  flex: none;
+}
+
+.vault-skeleton-line {
+  height: 11px;
+  border-radius: 4px;
+}
+
+.vault-skeleton-line--title {
+  width: 85%;
+  height: 14px;
+}
+
+.vault-skeleton-line--subject {
+  width: 45%;
+}
+
+.vault-skeleton-line--desc {
+  width: 100%;
+}
+
+.vault-skeleton-line--desc-short {
+  width: 60%;
+}
+
+.vault-skeleton-pill {
+  width: 64px;
+  height: 18px;
+  border-radius: 999px;
+}
+
+@keyframes vault-skeleton-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+/* ─── Empty state ─────────────────────────────────────────────
+   Generic — see components/common/EmptyState.js's own header for
+   why this lives here rather than in a shared stylesheet today.
+   grid-column spans the full grid width so it sits cleanly inside
+   .vault-resource-grid without needing a separate wrapper element.
+
+   .access-gate (below .empty-state-action) is a second caller of
+   these same base classes — components/vault/ResourceAccessGate.js's
+   "Members Only" / "Claim Your Student Profile" gate, shared by
+   VaultPage.js and SearchPage.js (019_academic_resources_members_only.sql).
+   It renders as the page's whole main content rather than one card
+   inside .vault-resource-grid, so grid-column is simply inert there
+   (harmless outside a grid parent) and .access-gate itself only
+   overrides sizing, not the shared look. */
+
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+
+.empty-state-icon {
+  font-size: 30px;
+}
+
+.empty-state-title {
+  font-family: var(--ff-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-state-message {
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 360px;
+}
+
+.empty-state-action {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-family: var(--ff-body);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.empty-state-action:hover {
+  background: rgba(93, 202, 165, 0.2);
+  border-color: rgba(93, 202, 165, 0.5);
+}
+
+.access-gate {
+  min-height: 320px;
+  padding: 56px 24px;
+  margin: 0 auto;
+  max-width: 460px;
+}
+
+.access-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.access-gate-action-secondary {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.access-gate-action-secondary:hover {
+  background: var(--bg3);
+  border-color: var(--text2);
+  color: var(--text);
+}
+
+/* ─── Responsive ──────────────────────────────────────────────
+   Same 1024px / 640px breakpoints as styles/pages/admin.css. */
+
+@media (max-width: 1024px) {
+  .vault-page {
+    padding: 40px 24px 72px;
+  }
+
+  .vault-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .vault-page {
+    padding: 32px 16px 64px;
+    gap: 20px;
+  }
+
+  .vault-header h1 {
+    font-size: 26px;
+  }
+
+  .vault-header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .vault-hub-nav {
+    align-self: flex-start;
+  }
+
+  .vault-semester-chips {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .vault-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .vault-resource-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Category hub + detail — same shrink treatment as admin.css's
+     identical rules at this breakpoint. */
+  .resources-category-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .resources-empty-state {
+    min-height: 180px;
+    padding: 28px 16px;
+  }
+
+  .resources-detail-header {
+    padding: 16px;
+  }
+
+  /* FEATURE 1 + SEMESTER LAYER: single-column folder grids at the
+     same breakpoint the category grid above already shrinks at, and
+     a tighter breadcrumb so it wraps cleanly on a narrow screen
+     instead of clipping. */
+  .vault-subject-folder-grid,
+  .vault-semester-folder-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vault-folder-breadcrumb {
+    flex-wrap: wrap;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   VAULT INTERIOR — "make it feel alive" (UI Polish phase, spec §8)
+   ═══════════════════════════════════════════════════════════════
+   Three additions, all purely presentational — nothing below changes
+   .vault-page's existing structure, data flow, or routing:
+     1. A background canvas (#vault-bg-canvas, drawn by VaultPage.js's
+        own mount()) — a simplified, more restrained relative of
+        index.html's #page-bg-canvas particle system (same palette,
+        same reduced-motion posture), not a copy of its full molecule-
+        shape repertoire. "Support readability rather than compete
+        with the content" (spec §8) is a stricter bar than the
+        homepage's own background sits at.
+     2. .vault-orb — a lightweight, pure-CSS decorative element next
+        to the header. No canvas, no WebGL: a handful of absolutely-
+        positioned rings with CSS `animation`, covered by base.css's
+        global `prefers-reduced-motion` rule like every other
+        `animation`/`transition` in this project already is (see that
+        rule's own comment) — nothing extra needed here for that part.
+     3. .vault-academic-dashboard — the new nav VaultPage.js's
+        _buildAcademicDashboardNav() builds (spec §9), and enhanced
+        hover on the existing .resources-category-card (styles/pages/
+        admin.css, spec §10) — restrained elevation/glow, not a
+        redesign of the card itself.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Background canvas ────────────────────────────────────────
+   .vault-page becomes the positioning context; the canvas sits
+   behind everything (z-index 0) and is `pointer-events: none` so it
+   never intercepts a click meant for a card underneath it. Every
+   other existing child needs `position: relative; z-index: 1` to sit
+   above it — applied narrowly (header row, hub panel, semester slot,
+   main) rather than via a blanket `.vault-page > *` selector, so
+   nothing already depending on `.vault-page`'s own flow/stacking
+   silently changes. */
+
+.vault-page {
+  position: relative;
+  isolation: isolate; /* keeps the new z-index stack fully local to this page */
+}
+
+#vault-bg-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.vault-header-row,
+.vault-semester-scope-slot,
+.vault-main {
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── 3D-style orb (header) ────────────────────────────────────
+   A small perspective scene: three rings at different rotation axes/
+   speeds around a glowing core, evoking a molecular "core" without
+   being a literal molecule illustration. Sits to the right of the
+   header text on wide viewports; hidden below 900px rather than
+   shrunk — at header-icon size it reads as visual noise next to the
+   hub nav on a narrow screen, not as a feature. */
+
+.vault-header-row {
+  align-items: center;
+}
+
+.vault-orb {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  perspective: 300px;
+  position: relative;
+}
+
+.vault-orb-core {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--teal), rgba(93, 202, 165, 0.15) 70%);
+  box-shadow: 0 0 18px 2px rgba(93, 202, 165, 0.45);
+}
+
+.vault-orb-ring {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid rgba(93, 202, 165, 0.4);
+  border-radius: 50%;
+  transform-style: preserve-3d;
+}
+
+.vault-orb-ring--1 {
+  animation: vault-orb-spin-x 9s linear infinite;
+}
+
+.vault-orb-ring--2 {
+  inset: 6px;
+  border-color: rgba(55, 138, 222, 0.35);
+  animation: vault-orb-spin-y 12s linear infinite reverse;
+}
+
+.vault-orb-ring--3 {
+  inset: 12px;
+  border-color: rgba(239, 159, 39, 0.3);
+  animation: vault-orb-spin-x 7s linear infinite reverse;
+}
+
+@keyframes vault-orb-spin-x {
+  from { transform: rotateX(70deg) rotateZ(0deg); }
+  to   { transform: rotateX(70deg) rotateZ(360deg); }
+}
+
+@keyframes vault-orb-spin-y {
+  from { transform: rotateY(65deg) rotateZ(0deg); }
+  to   { transform: rotateY(65deg) rotateZ(360deg); }
+}
+
+@media (max-width: 900px) {
+  .vault-orb {
+    display: none;
+  }
+}
+
+/* ─── Academic Dashboard nav (spec §9) ─────────────────────────── */
+
+.vault-hub-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.vault-academic-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vault-academic-dashboard-title {
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.vault-academic-year-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.vault-academic-year-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vault-academic-year-label {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.vault-academic-semester-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vault-academic-semester-link {
+  color: var(--text2);
+  font-size: 13.5px;
+  text-decoration: none;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: 7px;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.vault-academic-semester-link:hover,
+.vault-academic-semester-link:focus-visible {
+  background: rgba(93, 202, 165, 0.1);
+  color: var(--teal);
+  transform: translateX(3px);
+}
+
+@media (max-width: 900px) {
+  .vault-academic-year-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .vault-academic-year-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   Folder-first Vault navigation (026)
+   Mirrors the existing secondary-card language used by semester/subject
+   navigation without introducing a new visual system.
+   ───────────────────────────────────────────────────────────────── */
+.vault-browser-subheading {
+  font-family: var(--ff-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text2);
+  margin: 2px 0 -2px;
+}
+
+.vault-folder-grid,
+.resources-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.vault-folder-card,
+.resources-folder-card {
+  --card-accent: var(--teal);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--ff-body);
+  color: var(--text);
+  transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.vault-folder-card:hover,
+.vault-folder-card:focus-visible,
+.resources-folder-card:hover,
+.resources-folder-card:focus-visible {
+  background: var(--bg3);
+  border-color: var(--card-accent);
+  transform: translateY(-2px);
+}
+
+.vault-folder-card-icon,
+.resources-folder-card-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.vault-folder-card-text,
+.resources-folder-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.vault-folder-card-name,
+.resources-folder-card-name {
+  font-family: var(--ff-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault-folder-card-count,
+.resources-folder-card-count {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  color: var(--text3);
+}
+
+@media (max-width: 700px) {
+  .vault-folder-grid,
+  .resources-folder-grid {
+    grid-template-columns: 1fr;
+  }
+}

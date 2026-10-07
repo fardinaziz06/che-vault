@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vault · ChE Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@300;400;500&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/reset.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/pages/vault.css">
+</head>
+<body>
+<div id="library-app">
+  <div class="vault-gate-loading">Loading library…</div>
+</div>
+<script type="module">
+  import { VaultPage } from '/pages/vault/VaultPage.js';
+  import { router } from '/services/router.service.js';
+
+  const root = document.getElementById('library-app');
+  const page = new VaultPage();
+  page.mount(root);
+
+  // Milestone 2.3 — registers this page with the router so a
+  // data-router-link click (e.g. to Search) can unmount it cleanly and
+  // swap in the next page without a full reload, the same way the six
+  // Admin Console pages already do via router.service.js. Falls back
+  // to a real navigation automatically if anything's ever not safe to
+  // do client-side — see that file for the full picture.
+  router.setActivePage(page, root);
+  router.init();
+
+  window.addEventListener('beforeunload', () => page.unmount(root));
+</script>
+</body>
+</html>

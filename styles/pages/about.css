@@ -1,0 +1,358 @@
+/**
+ * styles/pages/about.css
+ * ─────────────────────────────────────────────────────────────────
+ * Styles for the About page (Milestone 2.2, Part 1 — "About ChE
+ * Vault"). Same surface/border/radius/spacing language as
+ * styles/pages/vault.css, scoped under its own `.about-*` prefix.
+ *
+ * This is a reading page, not a browsing one — narrower max-width
+ * than Vault's 1280px (see .about-page below), no toolbar, no grid
+ * of cards to scan. The category grid at the bottom is the one
+ * exception, and even that's capped at 3 columns for the same reason.
+ *
+ * Assumes tokens.css, reset.css, and base.css are linked first — see
+ * pages/about/index.html and styles/README.md's recommended <head>
+ * order. The back-home link at the top of that file reuses base.css's
+ * .back-to-vault as-is (styling only — it's a generic top-left "back"
+ * pill, not vault-specific) rather than duplicating the same handful
+ * of rules under a new class name.
+ *
+ * FINAL PRE-LAUNCH FIX additions: .about-page::before is a static
+ * (unanimated, so no prefers-reduced-motion guard needed) radial-
+ * gradient wash behind the hero — "background depth" per this phase's
+ * own brief — in the same teal/purple accent pair styles/pages/
+ * account.css's role badges already use, rather than introducing new
+ * colors or Vault's own heavier canvas-particle orb (pages/vault/
+ * index.html's #vault-bg-canvas): this is a reading page and stays
+ * one. The "Builder credit" section at the bottom is new content, not
+ * a new design system — same tokens/fonts as everything above it.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Page shell ─────────────────────────────────────────────── */
+
+.about-page {
+  position: relative;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 32px 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+}
+
+/* Soft, static ambient glow behind the hero — decorative only, so it
+   sits behind everything (z-index: -1) and never intercepts clicks
+   (pointer-events: none). No animation at all, so it needs no
+   prefers-reduced-motion guard of its own — see this file's header. */
+.about-page::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -60px;
+  left: 50%;
+  width: min(900px, 160vw);
+  height: 520px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(93, 202, 165, 0.16), transparent 60%),
+    radial-gradient(circle at 75% 15%, rgba(155, 140, 240, 0.12), transparent 55%);
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.about-section-label {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 20px;
+}
+
+/* ─── Hero ───────────────────────────────────────────────────── */
+
+.about-hero {
+  padding-top: 24px;
+}
+
+.about-eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 18px;
+}
+
+.about-hero h1 {
+  font-family: var(--ff-display);
+  font-size: clamp(32px, 4.5vw, 52px);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: var(--text);
+  margin-bottom: 22px;
+}
+
+.about-hero h1 em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--teal);
+}
+
+.about-lede {
+  font-family: var(--ff-body);
+  font-size: 16px;
+  font-weight: 300;
+  color: var(--text2);
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+/* Second (and any further) lede paragraph — spec §7 splits the
+   About copy into two short paragraphs; reset.css gives <p> no
+   default margin, so consecutive .about-lede elements need their own
+   gap rather than relying on one. */
+.about-lede + .about-lede {
+  margin-top: 14px;
+}
+
+/* ─── Structure flow ─────────────────────────────────────────── */
+
+.about-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.about-flow-step {
+  padding: 9px 16px;
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+}
+
+.about-flow-arrow {
+  color: var(--teal);
+  font-size: 15px;
+}
+
+.about-structure-note {
+  font-family: var(--ff-body);
+  font-size: 14.5px;
+  font-weight: 300;
+  color: var(--text2);
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+/* ─── Category grid ──────────────────────────────────────────── */
+
+.about-category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.about-category-card {
+  --card-accent: var(--teal); /* overridden inline per category — see pages/about/index.html */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--border2);
+  border-top: 2px solid var(--card-accent);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.about-category-card:hover {
+  background: var(--bg3);
+  transform: translateY(-2px);
+}
+
+.about-category-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.about-category-title {
+  font-family: var(--ff-display);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.about-category-desc {
+  font-family: var(--ff-body);
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--text2);
+  line-height: 1.55;
+}
+
+/* ─── Closing CTA ────────────────────────────────────────────── */
+
+.about-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.about-cta-note {
+  font-family: var(--ff-body);
+  font-size: 14px;
+  font-weight: 300;
+  color: var(--text3);
+}
+
+.about-cta-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 10px;
+  background: var(--teal);
+  color: var(--bg);
+  font-family: var(--ff-body);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.about-cta-button svg {
+  transition: transform 0.15s ease;
+}
+
+.about-cta-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(93, 202, 165, 0.25);
+}
+
+.about-cta-button:hover svg {
+  transform: translateX(2px);
+}
+
+.about-cta-button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+/* ─── Builder credit (FINAL PRE-LAUNCH FIX) ──────────────────────
+   "This person built this platform," not a gaming-profile signature
+   — see this file's header and pages/about/index.html's own comment
+   right above the section for the full reasoning. RUET/series/roll
+   deliberately stay at .about-credit-meta's small, muted size while
+   only the name itself (.about-credit-name) gets the stronger
+   treatment, per this feature's own brief. ───────────────────── */
+
+.about-credit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  text-align: center;
+}
+
+.about-credit-divider {
+  width: 120px;
+  height: 1px;
+  margin-bottom: 28px;
+  background: linear-gradient(90deg, transparent, rgba(93, 202, 165, 0.55), transparent);
+}
+
+.about-credit-label {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.about-credit-name {
+  font-family: var(--ff-display);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  text-shadow: 0 0 20px rgba(93, 202, 165, 0.32);
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.about-credit:hover .about-credit-name,
+.about-credit:focus-within .about-credit-name {
+  color: var(--teal);
+  text-shadow: 0 0 26px rgba(93, 202, 165, 0.5);
+}
+
+.about-credit-meta {
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  color: var(--text3);
+}
+
+/* Small, slow, opacity-only glow breathing — gated behind
+   no-preference so it's never applied at all for reduced-motion
+   visitors, not merely slowed down (spec §9/§12). */
+@media (prefers-reduced-motion: no-preference) {
+  .about-credit-name {
+    animation: about-credit-glow-pulse 4.5s ease-in-out infinite;
+  }
+}
+
+@keyframes about-credit-glow-pulse {
+  0%, 100% { text-shadow: 0 0 16px rgba(93, 202, 165, 0.26); }
+  50%      { text-shadow: 0 0 26px rgba(93, 202, 165, 0.46); }
+}
+
+/* ─── Responsive ─────────────────────────────────────────────── */
+
+@media (max-width: 720px) {
+  .about-category-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .about-page {
+    padding: 32px 20px 96px;
+    gap: 56px;
+  }
+
+  .about-page::before {
+    height: 380px;
+  }
+
+  .about-category-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-flow {
+    gap: 8px;
+  }
+
+  .about-credit-meta {
+    padding: 0 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-category-card,
+  .about-cta-button,
+  .about-cta-button svg,
+  .about-credit-name {
+    transition: none;
+  }
+}

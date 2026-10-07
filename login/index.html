@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign In · ChE Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@300;400;500&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/reset.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/pages/auth.css">
+</head>
+<body>
+<!-- Milestone 3.2 — Home is outside the 'auth-app' rootId cluster, so
+     this is a plain link with no data-router-link, same reasoning as
+     pages/about/index.html's identical "leaving the cluster" case. -->
+<a href="/" class="back-to-vault">
+  <span aria-hidden="true">←</span> Home
+</a>
+<div id="auth-app">
+  <p>Loading sign in…</p>
+</div>
+<script type="module">
+  import { LoginPage } from '/pages/auth/LoginPage.js';
+  import { router } from '/services/router.service.js';
+
+  const root = document.getElementById('auth-app');
+  const page = new LoginPage();
+  page.mount(root);
+
+  // Same pattern as pages/vault/index.html and pages/search/index.html
+  // — registers this page so a data-router-link click to a sibling
+  // auth page (they share rootId 'auth-app') can swap client-side.
+  router.setActivePage(page, root);
+  router.init();
+
+  window.addEventListener('beforeunload', () => page.unmount(root));
+</script>
+</body>
+</html>

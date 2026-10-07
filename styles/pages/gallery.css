@@ -1,0 +1,462 @@
+/**
+ * styles/pages/gallery.css
+ * ─────────────────────────────────────────────────────────────────
+ * Public Department Gallery (Sprint 3 Phase 2, `/gallery`). Same token
+ * language (styles/tokens.css), spacing scale, and 1024px/640px
+ * responsive breakpoints as styles/pages/students.css, so this page
+ * reads as a native part of ChE Vault rather than a bolted-on one —
+ * same "maintain the current design language" note that file's own
+ * header already gives for itself.
+ *
+ * .gallery-gate-loading / .gallery-page / .gallery-header / .gallery-
+ * status / .gallery-grid and .empty-state* below are deliberate,
+ * self-contained duplicates of the equivalent students.css rules
+ * (renamed prefix only, identical values) rather than imports from a
+ * shared stylesheet — same "kept local here so this phase's footprint
+ * stays limited to what it touches" reasoning students.css's own
+ * header already documents for its own duplicates of vault.css.
+ *
+ * components/gallery/GalleryCard.js is a native <button> rather than
+ * an <article> (see that file's header for why) — .gallery-card below
+ * is therefore both a button reset AND this card's visual styling in
+ * one rule, unlike .student-card, which only ever needed the latter.
+ *
+ * components/gallery/MemoryViewOverlay.js and components/gallery/
+ * ImageLightbox.js are NOT styled here: every dialog/overlay in this
+ * codebase is styled with inline style constants instead of a
+ * stylesheet (see components/students/ClaimConfirmationDialog.js's own
+ * header for why), and both of those files follow that same
+ * convention — this file only styles what sits *inside* them
+ * (.gallery-media-grid/.gallery-media-tile*, reused from
+ * components/gallery/GalleryMediaGrid.js) plus the .gallery-skeleton-*
+ * shimmer MemoryViewOverlay.js's own loading state borrows. One
+ * consequence: the responsive @media rules below can't reach either
+ * dialog's own padding/max-width (inline styles always win over an
+ * external stylesheet), so both are written to already be fluid at
+ * every viewport width (width:100% + a max-width cap, same as
+ * ClaimConfirmationDialog.js's own DIALOG_STYLE) rather than relying
+ * on a breakpoint override here — see their own files' style constants.
+ * .gallery-media-grid itself has no such limitation (a real class, not
+ * an inline style) and does get a mobile override below.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Pre-mount loading gate (shown until GalleryPage.js's own
+   mount() replaces it — same pattern as .students-gate-loading) ── */
+
+.gallery-gate-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Page shell (identical values to .students-page/.students-header
+   etc. — see this file's header) ─────────────────────────────────── */
+
+.gallery-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 32px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.gallery-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gallery-home-link {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.gallery-home-link:hover,
+.gallery-home-link:focus-visible {
+  color: var(--teal);
+}
+
+.gallery-eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.gallery-header h1 {
+  font-size: 32px;
+  color: var(--text);
+}
+
+.gallery-subtitle {
+  font-size: 15px;
+  color: var(--text2);
+  max-width: 560px;
+}
+
+.gallery-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── Status line ────────────────────────────────────────────── */
+
+.gallery-status {
+  font-family: var(--ff-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--text3);
+}
+
+/* ─── Hub grid + cards ────────────────────────────────────────── */
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.gallery-card {
+  /* button reset — see this file's header for why .gallery-card is a
+     <button>, unlike every other card component in this codebase */
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  --card-accent: var(--teal);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 14px;
+  padding: 0;
+  overflow: hidden;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.gallery-card:hover {
+  background: var(--bg3);
+  transform: translateY(-2px);
+}
+
+.gallery-card:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.gallery-card-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  flex-shrink: 0;
+  background: var(--bg3);
+  overflow: hidden;
+}
+
+.gallery-card-thumb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gallery-card-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text3);
+}
+
+.gallery-card-thumb-placeholder > span:first-child {
+  font-size: 28px;
+}
+
+.gallery-card-thumb-placeholder-label {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.gallery-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px 18px;
+}
+
+.gallery-card-title {
+  font-family: var(--ff-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gallery-card-badge {
+  align-self: flex-start;
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  white-space: nowrap;
+}
+
+/* ─── Media grid + tiles (components/gallery/GalleryMediaGrid.js) —
+   mixed image/video/link tiles inside MemoryViewOverlay.js's inline-
+   styled body. See this file's header for why the overlay itself
+   isn't styled here. ──────────────────────────────────────────── */
+
+.gallery-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.gallery-media-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+}
+
+.gallery-media-tile-img,
+.gallery-media-tile-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gallery-media-tile--image {
+  padding: 0;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.gallery-media-tile--image:hover,
+.gallery-media-tile--image:focus-visible {
+  border-color: var(--teal);
+  transform: scale(1.015);
+}
+
+.gallery-media-tile--video {
+  background: #000;
+}
+
+.gallery-media-tile--link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--text2);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.gallery-media-tile--link:hover,
+.gallery-media-tile--link:focus-visible {
+  border-color: var(--teal);
+  background: var(--surface);
+}
+
+.gallery-media-tile-link-icon {
+  font-size: 22px;
+}
+
+.gallery-media-tile-link-label {
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gallery-media-tile-link-host {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  color: var(--text3);
+  overflow-wrap: anywhere;
+}
+
+.gallery-media-tile-link-open {
+  margin-top: 2px;
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  color: var(--teal);
+}
+
+/* ─── Skeleton loading state — hub grid (GalleryCard.js's own
+   createGalleryCardSkeleton()) and MemoryViewOverlay.js's loading
+   state (plain .gallery-media-tile elements + this same shimmer, no
+   separate markup of their own). Same shimmer recipe as students.css's
+   .student-skeleton-block, renamed — see this file's header. ────── */
+
+.gallery-card--skeleton {
+  --card-accent: var(--border2);
+  cursor: default;
+}
+
+.gallery-card--skeleton:hover {
+  background: var(--surface);
+  transform: none;
+}
+
+.gallery-skeleton-block {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 37%, var(--bg3) 63%);
+  background-size: 400px 100%;
+  animation: gallery-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.gallery-card-thumb.gallery-skeleton-block {
+  border-radius: 0; /* thumb sits flush against the card's own rounded corners, not its own */
+}
+
+.gallery-skeleton-line {
+  height: 11px;
+  border-radius: 4px;
+}
+
+.gallery-skeleton-line--title {
+  width: 75%;
+  height: 14px;
+}
+
+.gallery-skeleton-pill {
+  width: 72px;
+  height: 18px;
+  border-radius: 999px;
+}
+
+@keyframes gallery-skeleton-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+/* ─── Empty state (duplicated from students.css — see this file's
+   header). grid-column spans the full grid width so it sits cleanly
+   inside .gallery-grid without a wrapper element; harmless (simply
+   ignored) when it instead sits inside MemoryViewOverlay.js's plain,
+   non-grid body — same rule, two different parents. ─────────────── */
+
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+
+.empty-state-icon {
+  font-size: 30px;
+}
+
+.empty-state-title {
+  font-family: var(--ff-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-state-message {
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 360px;
+}
+
+.empty-state-action {
+  margin-top: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-family: var(--ff-body);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.empty-state-action:hover {
+  background: rgba(93, 202, 165, 0.2);
+  border-color: rgba(93, 202, 165, 0.5);
+}
+
+/* ─── Responsive — same 1024px / 640px breakpoints as
+   styles/pages/students.css/vault.css/admin.css ──────────────────── */
+
+@media (max-width: 1024px) {
+  .gallery-page {
+    padding: 40px 24px 72px;
+  }
+}
+
+@media (max-width: 640px) {
+  .gallery-page {
+    padding: 32px 16px 64px;
+    gap: 20px;
+  }
+
+  .gallery-header h1 {
+    font-size: 26px;
+  }
+
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gallery-media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+  }
+
+  .empty-state {
+    min-height: 180px;
+    padding: 28px 16px;
+  }
+}

@@ -1,0 +1,666 @@
+/**
+ * styles/pages/alumni.css
+ * ─────────────────────────────────────────────────────────────────
+ * Public Alumni Directory (`/pages/alumni`). Same token language,
+ * spacing scale and 1024px/640px breakpoints as styles/pages/
+ * students.css and teachers.css — this is their sibling (a public
+ * "browse people" directory over a public-read table), so its shell,
+ * toolbar, grid, card and modal rules below are deliberate close
+ * copies with alumni-specific naming, not a new visual language.
+ *
+ * .sr-only, .avatar and .empty-state* are duplicated here rather than
+ * imported from a shared stylesheet — the same convention (and the
+ * same "a shared file is a real refactor" reasoning) students.css and
+ * teachers.css document in their own headers.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Accessibility utility (duplicated — see header) ────────────── */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── Pre-mount loading gate ──────────────────────────────────── */
+
+.alumni-gate-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Page shell ─────────────────────────────────────────────── */
+
+.alumni-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 32px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.alumni-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alumni-home-link {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.alumni-home-link:hover,
+.alumni-home-link:focus-visible {
+  color: var(--teal);
+}
+
+.alumni-eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.alumni-header h1 {
+  font-size: 32px;
+  color: var(--text);
+}
+
+.alumni-subtitle {
+  font-size: 15px;
+  color: var(--text2);
+  max-width: 600px;
+}
+
+.alumni-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── Toolbar (search + batch) — mirrors students.css ────────────── */
+
+.alumni-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.alumni-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.alumni-search-icon {
+  position: absolute;
+  left: 16px;
+  font-size: 15px;
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.alumni-search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 13px 44px;
+  font-family: var(--ff-body);
+  font-size: 14.5px;
+  color: var(--text);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.alumni-search-input::placeholder {
+  color: var(--text3);
+}
+
+.alumni-search-input:hover {
+  background: var(--bg3);
+}
+
+.alumni-search-input:focus-visible {
+  border-color: var(--teal);
+  background: var(--bg3);
+}
+
+.alumni-search-clear {
+  position: absolute;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.alumni-search-clear:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+.alumni-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.alumni-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+  max-width: 260px;
+}
+
+.alumni-filter-field label {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.alumni-filter-select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.alumni-filter-select:hover {
+  background: var(--surface);
+}
+
+.alumni-filter-select:focus-visible {
+  border-color: var(--teal);
+}
+
+/* ─── Status line ────────────────────────────────────────────── */
+
+.alumni-status {
+  font-family: var(--ff-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--text3);
+}
+
+/* ─── Grid + card ─────────────────────────────────────────────── */
+
+.alumni-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.alumni-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--teal);
+  border-radius: 14px;
+  padding: 20px;
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.alumni-card:hover {
+  background: var(--bg3);
+  transform: translateY(-2px);
+}
+
+/* Only the interactive variant gets a pointer + glow — same rule as
+   .student-card[role='button'] / .teacher-card[role='button']. */
+.alumni-card[role='button'] {
+  cursor: pointer;
+}
+
+.alumni-card[role='button']:hover {
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5),
+    0 0 16px -6px rgba(93, 202, 165, 0.45);
+}
+
+.alumni-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.alumni-card-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.alumni-card-name {
+  font-family: var(--ff-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.alumni-card-batch {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--teal);
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
+  color: var(--teal);
+  white-space: nowrap;
+}
+
+.alumni-card-role {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alumni-card-position {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.alumni-card-organization {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text2);
+  overflow-wrap: anywhere;
+}
+
+.alumni-card-location {
+  font-size: 12.5px;
+  color: var(--text3);
+  overflow-wrap: anywhere;
+}
+
+.alumni-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto; /* keeps the footer on the card's bottom edge when siblings in the row are taller */
+}
+
+.alumni-card-tag {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  overflow-wrap: anywhere;
+}
+
+.alumni-card-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.alumni-card-link:hover,
+.alumni-card-link:focus-visible {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: rgba(55, 138, 222, 0.1);
+}
+
+/* ─── Avatar (components/common/Avatar.js) — see this file's header ─── */
+
+.avatar {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--teal);
+  font-family: var(--ff-display);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ─── Skeleton loading state (same shimmer recipe as teachers.css) ── */
+
+.alumni-card--skeleton {
+  pointer-events: none;
+}
+
+.alumni-card--skeleton .skeleton-block {
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 50%, var(--bg3) 75%);
+  background-size: 200% 100%;
+  animation: alumni-skeleton-shimmer 1.4s ease infinite;
+  border-radius: 6px;
+}
+
+@keyframes alumni-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ─── Empty / error state (duplicated — see this file's header) ─── */
+
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+
+.empty-state-icon {
+  font-size: 30px;
+}
+
+.empty-state-title {
+  font-family: var(--ff-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-state-message {
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 360px;
+}
+
+/* ─── Profile popout — components/alumni/AlumniProfileModal.js ─────
+   Same overlay/card/close-button/animation recipe as
+   .teacher-profile-modal* and .student-profile-modal*, plus the
+   detail rows and biography alumni have and teachers don't. */
+
+.alumni-profile-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 10, 16, 0.72);
+  backdrop-filter: blur(4px);
+  animation: alumni-profile-modal-fade-in 0.18s ease;
+}
+
+@keyframes alumni-profile-modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.alumni-profile-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 18px;
+  padding: 40px 32px 32px;
+  text-align: center;
+  animation: alumni-profile-modal-scale-in 0.18s ease;
+}
+
+@keyframes alumni-profile-modal-scale-in {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.alumni-profile-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.alumni-profile-modal-close:hover,
+.alumni-profile-modal-close:focus-visible {
+  background: var(--border2);
+  color: var(--text);
+}
+
+/* Size/type override on top of the shared .avatar rule: 64px -> 120px. */
+.alumni-profile-modal-avatar {
+  width: 120px;
+  height: 120px;
+  font-size: 44px;
+  border-width: 2px;
+}
+
+.alumni-profile-modal-name {
+  font-family: var(--ff-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.alumni-profile-modal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.alumni-profile-modal-badge {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(93, 202, 165, 0.4);
+  background: rgba(93, 202, 165, 0.1);
+  color: var(--teal);
+}
+
+.alumni-profile-modal-badge--field {
+  border-color: var(--border2);
+  background: transparent;
+  color: var(--text2);
+}
+
+.alumni-profile-modal-role {
+  font-size: 15px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.alumni-profile-modal-details {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg3);
+  text-align: left;
+}
+
+.alumni-profile-modal-detail dt {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.alumni-profile-modal-detail dd {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.alumni-profile-modal-bio {
+  width: 100%;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text2);
+  text-align: left;
+  white-space: pre-line; /* keep the admin's line breaks */
+  overflow-wrap: anywhere;
+}
+
+.alumni-profile-modal-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 9px 18px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.alumni-profile-modal-link:hover,
+.alumni-profile-modal-link:focus-visible {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: rgba(55, 138, 222, 0.1);
+}
+
+/* ─── Responsive (1024px / 640px — matches students/teachers.css) ── */
+
+@media (max-width: 1024px) {
+  .alumni-page {
+    padding: 40px 24px 72px;
+  }
+}
+
+@media (max-width: 640px) {
+  .alumni-page {
+    padding: 32px 16px 56px;
+    gap: 20px;
+  }
+
+  .alumni-header h1 {
+    font-size: 26px;
+  }
+
+  .alumni-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .alumni-card {
+    padding: 16px;
+  }
+
+  .alumni-filter-field {
+    max-width: none;
+    flex: 1 1 100%;
+  }
+
+  .alumni-profile-modal-overlay {
+    padding: 12px;
+  }
+
+  .alumni-profile-modal {
+    padding: 36px 20px 24px;
+  }
+
+  .alumni-profile-modal-avatar {
+    width: 96px;
+    height: 96px;
+    font-size: 36px;
+  }
+}

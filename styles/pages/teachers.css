@@ -1,0 +1,429 @@
+/**
+ * styles/pages/teachers.css
+ * ─────────────────────────────────────────────────────────────────
+ * Public Department Teacher Directory (UI Polish phase, spec §12,
+ * `/pages/teachers`). Same token language, spacing scale, and
+ * 1024px/640px responsive breakpoints as styles/pages/students.css —
+ * this page is Students' closest sibling (both a public "browse
+ * people" directory over a public-read table), so its shell/grid/
+ * card/empty-state rules below are deliberately close copies with
+ * teacher-specific naming, not a reinvention.
+ *
+ * .sr-only, .avatar, and .empty-state* are duplicated here rather
+ * than imported from a shared stylesheet — same reasoning students.
+ * css's own header gives for duplicating them from vault.css in the
+ * first place. Teachers is that file's own hypothetical "real second
+ * consumer of .avatar" — noted here, not acted on: promoting it to a
+ * shared stylesheet is a real refactor (finding and updating every
+ * existing call site) that this already-large UI Polish phase didn't
+ * scope room for. Left as a clearly-marked opportunity for whenever
+ * a third page needs it too.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Accessibility utility (duplicated — see header) ────────────── */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── Pre-mount loading gate ──────────────────────────────────── */
+
+.teachers-gate-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Page shell ─────────────────────────────────────────────── */
+
+.teachers-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 32px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.teachers-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.teachers-home-link {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.teachers-home-link:hover,
+.teachers-home-link:focus-visible {
+  color: var(--teal);
+}
+
+.teachers-eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.teachers-header h1 {
+  font-size: 32px;
+  color: var(--text);
+}
+
+.teachers-subtitle {
+  font-size: 15px;
+  color: var(--text2);
+  max-width: 560px;
+}
+
+.teachers-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── Grid + card ─────────────────────────────────────────────── */
+
+.teachers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.teacher-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--teal);
+  border-radius: 14px;
+  padding: 20px;
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.teacher-card:hover {
+  background: var(--bg3);
+  transform: translateY(-2px);
+}
+
+/* FEATURE 4 (Larger Teacher Profile Popout): same "only the
+   interactive variant gets a pointer + glow" treatment as
+   styles/pages/students.css's own .student-card[role='button'] — see
+   that rule's comment for the full reasoning, mirrored here since
+   TeacherCard.js's onOpenProfile is the same opt-in shape as
+   StudentCard.js's own. */
+.teacher-card[role='button'] {
+  cursor: pointer;
+}
+
+.teacher-card[role='button']:hover {
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5),
+    0 0 16px -6px rgba(93, 202, 165, 0.45);
+}
+
+.teacher-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.teacher-card-name {
+  font-family: var(--ff-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.teacher-card-title {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.teacher-card-email {
+  font-size: 12.5px;
+  color: var(--text2);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.teacher-card-email:hover,
+.teacher-card-email:focus-visible {
+  color: var(--teal);
+  text-decoration: underline;
+}
+
+/* ─── Avatar (components/common/Avatar.js) — see this file's header ─── */
+
+.avatar {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--teal);
+  font-family: var(--ff-display);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ─── Skeleton loading state (same shimmer recipe used everywhere
+   else — vault.css's .vault-skeleton-block, students.css's
+   .student-card--skeleton) ───────────────────────────────────── */
+
+.teacher-card--skeleton {
+  pointer-events: none;
+}
+
+.teacher-card--skeleton .skeleton-block {
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 50%, var(--bg3) 75%);
+  background-size: 200% 100%;
+  animation: teacher-skeleton-shimmer 1.4s ease infinite;
+  border-radius: 6px;
+}
+
+@keyframes teacher-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ─── Empty / error state (duplicated — see this file's header) ─── */
+
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+
+.empty-state-icon {
+  font-size: 30px;
+}
+
+.empty-state-title {
+  font-family: var(--ff-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-state-message {
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 360px;
+}
+
+/* ─── FEATURE 4 (Larger Teacher Profile Popout) ──────────────────────
+   components/teachers/TeacherProfileModal.js. Deliberately the same
+   overlay/card/close-button/animation recipe as styles/pages/
+   students.css's .student-profile-modal* (FEATURE 3) — "the same
+   design language as the student profile popup so the two feel like
+   part of one system," per the feature brief — just without the
+   fields Teachers don't have (nickname, batch/roll badges, bio,
+   Facebook), and a Title badge in their place. See that file's own
+   comment for why this is real CSS here rather than the inline-JS-
+   style pattern components/dashboard/'s dialogs use, and why
+   prefers-reduced-motion needs no extra rule. */
+
+.teacher-profile-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 10, 16, 0.72);
+  backdrop-filter: blur(4px);
+  animation: teacher-profile-modal-fade-in 0.18s ease;
+}
+
+@keyframes teacher-profile-modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.teacher-profile-modal {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 18px;
+  padding: 40px 32px 32px;
+  text-align: center;
+  animation: teacher-profile-modal-scale-in 0.18s ease;
+}
+
+@keyframes teacher-profile-modal-scale-in {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.teacher-profile-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.teacher-profile-modal-close:hover,
+.teacher-profile-modal-close:focus-visible {
+  background: var(--border2);
+  color: var(--text);
+}
+
+/* Overrides just the size/type on top of the shared .avatar rule
+   above (same base class — see createAvatar() — higher in source
+   order here, so it wins at equal specificity): 64px -> 120px, same
+   as students.css's own .student-profile-modal-avatar. */
+.teacher-profile-modal-avatar {
+  width: 120px;
+  height: 120px;
+  font-size: 44px;
+  border-width: 2px;
+}
+
+.teacher-profile-modal-name {
+  font-family: var(--ff-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.teacher-profile-modal-title-badge {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(93, 202, 165, 0.4);
+  background: rgba(93, 202, 165, 0.1);
+  color: var(--teal);
+}
+
+.teacher-profile-modal-email {
+  margin-top: 4px;
+  color: var(--text2);
+  font-size: 14px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.teacher-profile-modal-email:hover,
+.teacher-profile-modal-email:focus-visible {
+  color: var(--teal);
+  text-decoration: underline;
+}
+
+/* ─── Responsive (1024px / 640px — matches students.css) ─────────── */
+
+@media (max-width: 1024px) {
+  .teachers-page {
+    padding: 40px 24px 72px;
+  }
+}
+
+@media (max-width: 640px) {
+  .teachers-page {
+    padding: 32px 16px 56px;
+    gap: 20px;
+  }
+
+  .teachers-header h1 {
+    font-size: 26px;
+  }
+
+  .teachers-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .teacher-card {
+    padding: 16px;
+  }
+
+  /* FEATURE 4: same small-screen shrink as students.css's own
+     .student-profile-modal* rules at this breakpoint. */
+  .teacher-profile-modal-overlay {
+    padding: 12px;
+  }
+
+  .teacher-profile-modal {
+    padding: 36px 20px 24px;
+  }
+
+  .teacher-profile-modal-avatar {
+    width: 96px;
+    height: 96px;
+    font-size: 36px;
+  }
+}

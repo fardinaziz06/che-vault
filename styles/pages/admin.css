@@ -1,0 +1,3950 @@
+/**
+ * styles/pages/admin.css
+ * ─────────────────────────────────────────────────────────────────
+ * Shared styles for every Admin Console page (Phase 3.5.1 — Vault
+ * Console Layout). One stylesheet for all admin pages because they
+ * all share the same chrome (layouts/AdminLayout.js): sidebar,
+ * topbar, content area. Page-specific content (stat cards, the
+ * placeholder panel) lives here too since it's still part of the
+ * shared admin "look", not a one-off page.
+ *
+ * Assumes tokens.css, reset.css and base.css are linked before this
+ * file — see styles/README.md for the recommended <head> order.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Shell layout ──────────────────────────────────────────────── */
+
+.admin-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.admin-sidebar {
+  --sidebar-w: 260px;
+  width: var(--sidebar-w);
+  flex: 0 0 var(--sidebar-w);
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 40;
+}
+
+.admin-sidebar-eyebrow {
+  padding: 28px 24px 8px;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+/* ─── Sidebar utility navigation ──────────────────────────────────
+   Home and Back to Vault are both first-class button-like links. They
+   stay outside .admin-nav because neither is an Admin Console section. */
+.admin-sidebar-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: calc(100% - 24px);
+  min-height: 38px;
+  margin: 4px 12px 6px;
+  padding: 9px 12px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-sidebar-back:hover,
+.admin-sidebar-back:focus-visible {
+  background: var(--bg3);
+  color: var(--text);
+  border-color: var(--teal);
+}
+
+.admin-sidebar-home {
+  margin-bottom: 4px;
+  background: rgba(93, 202, 165, 0.045);
+}
+
+.admin-sidebar-home:hover,
+.admin-sidebar-home:focus-visible {
+  background: rgba(93, 202, 165, 0.10);
+}
+
+.admin-sidebar-back:not(.admin-sidebar-home) {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.admin-sidebar-back-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.admin-sidebar-back-icon svg {
+  display: block;
+}
+
+.admin-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 12px 24px;
+}
+
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--text2);
+  font-size: 14.5px;
+  font-weight: 500;
+  border-left: 3px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-nav-link:hover {
+  background: var(--bg3);
+  color: var(--text);
+}
+
+.admin-nav-link.is-active {
+  background: rgba(93, 202, 165, 0.12);
+  border-left-color: var(--teal);
+  color: var(--text);
+}
+
+.admin-nav-icon {
+  font-size: 17px;
+  line-height: 1;
+  width: 20px;
+  text-align: center;
+  flex: none;
+}
+
+.admin-sidebar-overlay {
+  display: none;
+}
+
+/* ─── Folder detail actions ──────────────────────────────────────── */
+
+.resources-folder-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px 0;
+}
+
+.resources-folder-detail-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 1px solid var(--border2);
+  border-radius: 11px;
+  background: var(--bg3);
+  font-size: 20px;
+}
+
+.resources-folder-detail-header > div:not(.resources-folder-actions) {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.resources-folder-detail-header h3,
+.resources-folder-detail-header p {
+  margin: 0;
+}
+
+.resources-folder-detail-header h3 {
+  color: var(--text);
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.resources-folder-detail-header p {
+  margin-top: 3px;
+  color: var(--text3);
+  font-size: 12.5px;
+}
+
+.resources-folder-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .resources-folder-detail-header {
+    flex-wrap: wrap;
+  }
+
+  .resources-folder-actions {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 54px;
+  }
+}
+
+/* ─── Main column ───────────────────────────────────────────────── */
+
+.admin-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-topbar {
+  height: 64px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.admin-sidebar-toggle {
+  display: none;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text);
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+  cursor: pointer;
+  flex: none;
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-family: var(--ff-display);
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.admin-brand-mark {
+  flex: none;
+  display: flex;
+}
+
+.admin-topbar-spacer {
+  flex: 1 1 auto;
+}
+
+.admin-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-user-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-role-badge {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  white-space: nowrap;
+}
+
+.admin-role-badge--admin {
+  color: var(--blue);
+  border-color: rgba(55, 138, 222, 0.35);
+  background: rgba(55, 138, 222, 0.1);
+}
+
+.admin-role-badge--super_admin {
+  color: var(--purple);
+  border-color: rgba(155, 140, 240, 0.35);
+  background: rgba(155, 140, 240, 0.1);
+}
+
+/* ─── Profile dropdown ──────────────────────────────────────────── */
+
+.admin-profile {
+  position: relative;
+}
+
+.admin-profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  padding: 4px 8px 4px 4px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.admin-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  color: var(--bg);
+  font-family: var(--ff-display);
+  font-weight: 600;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.admin-profile-chevron {
+  color: var(--text3);
+  transition: transform 0.15s ease;
+}
+
+.admin-profile.is-open .admin-profile-chevron {
+  transform: rotate(180deg);
+}
+
+.admin-profile-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-profile-menu[hidden] {
+  display: none;
+}
+
+.admin-profile-email {
+  font-size: 12.5px;
+  color: var(--text2);
+  word-break: break-all;
+  padding: 0 4px;
+}
+
+.admin-profile-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0 -12px;
+}
+
+.admin-logout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  background: rgba(226, 67, 74, 0.12);
+  border: 1px solid rgba(226, 67, 74, 0.35);
+  color: var(--red);
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.admin-logout-btn:hover {
+  background: rgba(226, 67, 74, 0.2);
+}
+
+/* ─── Content area ──────────────────────────────────────────────── */
+
+.admin-content {
+  flex: 1 1 auto;
+  /* UI Polish phase (spec §13): was missing this — .admin-main above
+     already has it. A flex child without min-width:0 won't shrink
+     below its content's natural (unwrapped) width, so any text inside
+     .admin-content long enough to need wrapping just overflowed and
+     got clipped instead. Gallery's "Add your first memory to get the
+     Department Gallery started." (components/dashboard/
+     GalleryMemoriesPage.js) is the longest .empty-state-message string
+     of any empty state in the Admin Console, which is why it was the
+     one that visibly showed this — the underlying bug applied to this
+     whole container, not something Gallery-specific. */
+  min-width: 0;
+  padding: 32px;
+}
+
+.admin-page-header {
+  margin-bottom: 24px;
+}
+
+.admin-page-header h1 {
+  font-size: 24px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.admin-page-header p {
+  color: var(--text2);
+  font-size: 14px;
+}
+
+/* ─── Stat cards ────────────────────────────────────────────────── */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stat-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stat-card-icon {
+  font-size: 18px;
+  opacity: 0.85;
+}
+
+.stat-card-value {
+  font-family: var(--ff-display);
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stat-card-label {
+  font-size: 13px;
+  color: var(--text2);
+}
+
+.stat-card-note {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+/* ─── Academic Years panel (Phase 3.5.2A) ───────────────────────── */
+
+.academic-years-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.academic-years-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.academic-years-header h2 {
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.academic-add-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+.academic-add-btn:hover {
+  background: rgba(93, 202, 165, 0.2);
+}
+
+.academic-add-btn-icon {
+  font-family: var(--ff-mono);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.academic-years-table-wrap {
+  overflow-x: auto;
+}
+
+.academic-years-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 480px;
+}
+
+.academic-years-table th,
+.academic-years-table td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.academic-years-table th {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.academic-years-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.academic-years-table tbody tr:hover {
+  background: var(--bg3);
+}
+
+.academic-years-cell-year span {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.academic-years-cell-semesters {
+  color: var(--text2);
+  font-family: var(--ff-mono);
+}
+
+.academic-years-empty {
+  text-align: center;
+  color: var(--text3);
+  padding: 32px 14px;
+}
+
+.academic-status-badge {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.academic-status-badge--active {
+  color: var(--teal);
+  border-color: rgba(93, 202, 165, 0.35);
+  background: rgba(93, 202, 165, 0.12);
+}
+
+.academic-status-badge--inactive {
+  color: var(--text3);
+  border-color: var(--border2);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.academic-years-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.academic-action-btn {
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.academic-action-btn--edit {
+  color: var(--blue);
+}
+
+.academic-action-btn--edit:hover {
+  background: rgba(55, 138, 222, 0.12);
+  border-color: rgba(55, 138, 222, 0.35);
+}
+
+.academic-action-btn--delete {
+  color: var(--red);
+}
+
+.academic-action-btn--delete:hover {
+  background: rgba(226, 67, 74, 0.12);
+  border-color: rgba(226, 67, 74, 0.35);
+}
+
+/* ─── Resource Manager (Phase 4.1 — Resource Manager Foundation) ──
+   components/dashboard/ResourcesPage.js (hub grid),
+   ResourceCategoryPage.js (category detail), and
+   EmptyResourceState.js (placeholder resource card). Same
+   surface/border/radius/padding language as .stat-card and
+   .academic-years-panel above, so the new module reads as part of
+   the same admin console rather than a bolt-on. `--card-accent` is
+   set inline per category (see models/resource.model.js's
+   RESOURCE_CATEGORY_META `accent` field) with a fallback here so
+   nothing breaks if a caller ever omits it. */
+
+.resources-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.resources-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.resources-category-card {
+  --card-accent: var(--teal);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  background:
+    radial-gradient(140% 100% at 18% 0%, color-mix(in srgb, var(--card-accent) 8%, transparent), transparent 60%),
+    var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 16px;
+  padding: 22px 20px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--ff-body);
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* UI Polish phase (spec §10) added elevation + a restrained glow
+   tinted by the card's own --card-accent; FEATURE 1 (Folder-Based
+   Navigation) went a step further — a barely-there gradient wash and
+   an icon "chip" background below — so the Resource Manager's hub
+   reads as deliberately designed rather than a set of plain
+   rectangles, matching the same brief's ask for the student-facing
+   Vault. Kept identical to styles/pages/vault.css's own copy of this
+   whole rule on purpose — same reasoning as every other shared
+   .resources-* rule in this file (see this section's own header
+   above). prefers-reduced-motion needs no extra rule here — base.css's
+   global one already collapses this transition to ~0 for anyone who's
+   asked for that. */
+.resources-category-card:hover {
+  background:
+    radial-gradient(140% 100% at 18% 0%, color-mix(in srgb, var(--card-accent) 14%, transparent), transparent 60%),
+    var(--bg3);
+  transform: translateY(-4px);
+  border-color: var(--card-accent);
+  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.5),
+    0 0 20px -6px color-mix(in srgb, var(--card-accent) 55%, transparent);
+}
+
+.resources-category-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card-accent) 16%, transparent);
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.resources-category-card:hover .resources-category-card-icon {
+  transform: scale(1.06);
+}
+
+.resources-category-card-name {
+  font-family: var(--ff-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-category-card-count {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  color: var(--text3);
+}
+
+.resources-category-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.resources-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 8px 20px -16px rgba(0, 0, 0, 0.85);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.resources-back-link:hover,
+.resources-back-link:focus-visible {
+  color: var(--text);
+  border-color: var(--teal);
+  background: var(--bg3);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -17px rgba(0, 0, 0, 0.95);
+}
+
+.resources-back-link:focus-visible {
+  outline: 2px solid rgba(93, 202, 165, 0.28);
+  outline-offset: 2px;
+}
+
+.resources-back-link:active {
+  transform: translateY(0);
+  box-shadow: 0 5px 14px -14px rgba(0, 0, 0, 0.9);
+}
+
+.resources-back-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.resources-back-link-icon svg {
+  display: block;
+}
+
+/* Previous Page uses the same labeled control treatment as the other
+   Archive navigation buttons so the whole row stays visually aligned. */
+.resources-back-link--previous {
+  flex: 0 0 auto;
+  min-width: 104px;
+  height: 40px;
+  padding-inline: 14px;
+}
+
+.resources-back-link--previous .resources-back-link-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.resources-nav-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+
+.resources-nav-row .resources-back-link {
+  align-self: center;
+}
+
+.resources-back-link[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .resources-nav-row {
+    gap: 8px;
+  }
+
+  .resources-nav-row .resources-back-link--hub {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .resources-nav-row .resources-back-link--previous {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 42px;
+    min-height: 42px;
+  }
+
+  .resources-nav-row .resources-back-link--hub,
+  .resources-nav-row .resources-back-link--previous {
+    min-height: 42px;
+  }
+}
+
+.resources-detail-header {
+  --card-accent: var(--teal);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.resources-detail-icon {
+  font-size: 30px;
+  line-height: 1;
+  color: var(--card-accent);
+  flex: none;
+}
+
+.resources-detail-header h2 {
+  font-family: var(--ff-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-detail-header p {
+  font-size: 13.5px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+.resources-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+
+.resources-empty-state-icon {
+  font-size: 30px;
+}
+
+.resources-empty-state-message {
+  font-family: var(--ff-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-empty-state-hint {
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 360px;
+}
+
+/* Minimal, non-interactive stand-in for a populated category — see
+   ResourceCategoryPage.js's header comment for why this exists
+   despite being unreachable from any UI in this phase. */
+.resources-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.resources-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--surface);
+  padding: 14px 16px;
+}
+
+/* Phase 4.2: icon + a column of title-row/description/meta, in place
+   of the two bare <span> siblings Phase 4.1 had — see
+   ResourceCategoryPage.js's own header comment. */
+.resources-list-item-icon {
+  font-size: 17px;
+  line-height: 1.3;
+  flex: none;
+}
+
+.resources-list-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.resources-list-item-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.resources-list-item-title {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.resources-list-item-type {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.04em;
+  flex: none;
+  white-space: nowrap;
+}
+
+.resources-list-item-description {
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.45;
+}
+
+.resources-list-item-meta {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.02em;
+}
+
+/* Milestone 3.3.9 — the "Open" link (ResourceCategoryPage.js's
+   createResourceListItem(), also reused by AdminArchivePage.js via
+   createInertResourceList()) had no CSS anywhere and was rendering as
+   a bare, default-underlined browser link. Styled as a low-emphasis
+   secondary action so a list of many rows doesn't read as a wall of
+   buttons — same recipe as .academic-action-btn--edit above (border +
+   transparent fill, --blue tint on hover), just on an <a> instead of
+   a <button>.
+
+   Delete Resource workflow — createResourceListItem() now wraps Open
+   (and, Admin Resource Manager only, a new Delete button below) in
+   the .resources-list-item-actions group immediately below, which now
+   owns the flex:none + align-self:center positioning this rule used
+   to hold directly; a single-child flex wrapper with no padding/
+   border of its own sizes to exactly its child, so AdminArchivePage.js's
+   Open-only rows (createInertResourceList(visible) never passes
+   onDelete) still render pixel-identical to before. */
+.resources-list-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  align-self: center;
+}
+
+.resources-list-item-open {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--blue);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.resources-list-item-open:hover,
+.resources-list-item-open:focus-visible {
+  background: rgba(55, 138, 222, 0.12);
+  border-color: rgba(55, 138, 222, 0.35);
+}
+
+/* FEATURE 2 (Optional External URL) added the "Edit" button this
+   resource-row action set didn't have before — same
+   transparent-fill/border recipe as .resources-list-item-open and
+   .resources-list-item-delete immediately around it, on a <button>
+   like Delete (so font-family/cursor need the same reset), --purple
+   so it reads as its own distinct action rather than a shade of
+   "Open" (blue) or "Delete" (red) — see createResourceListItem() in
+   components/dashboard/ResourceCategoryPage.js for why Edit alone
+   skips the confirm-first dialog Archive/Delete both use. */
+.resources-list-item-edit {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--purple);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.resources-list-item-edit:hover,
+.resources-list-item-edit:focus-visible {
+  background: rgba(155, 140, 240, 0.12);
+  border-color: rgba(155, 140, 240, 0.35);
+}
+
+/* Same recipe as .resources-list-item-open immediately above — just
+   on a <button> (so its own font-family/cursor need resetting) and
+   --red instead of --blue, the exact .academic-action-btn--delete
+   recipe SubjectsPanel.js/SemestersPanel.js's own row-level Delete
+   buttons already use, applied here for the same action in the
+   Resource Manager. */
+.resources-list-item-delete {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--red);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.resources-list-item-delete:hover,
+.resources-list-item-delete:focus-visible {
+  background: rgba(226, 67, 74, 0.12);
+  border-color: rgba(226, 67, 74, 0.35);
+}
+
+/* Sprint 1 (Archive System), Phase 2/3/4 — Archive (Resource Manager
+   rows) and Restore (Archive Manager rows) never appear on the same
+   row as each other, but both reuse this exact same recipe as
+   .resources-list-item-delete immediately above, just in --teal
+   instead of --red: unlike Delete, neither is destructive (Archive
+   is reversed by Restore, and vice versa), so they get the app's
+   "constructive action" color already established for AddSemesterDialog.js's
+   submit button and .admin-nav-link.is-active, not the red danger one. */
+.resources-list-item-archive,
+.resources-list-item-restore {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--teal);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.resources-list-item-archive:hover,
+.resources-list-item-archive:focus-visible,
+.resources-list-item-restore:hover,
+.resources-list-item-restore:focus-visible {
+  background: rgba(93, 202, 165, 0.12);
+  border-color: rgba(93, 202, 165, 0.35);
+}
+
+/* ─── Resource Upload (Phase 4.2 — Resource Upload System) ────────
+   components/dashboard/ResourcesPage.js's new hub header (title +
+   "Upload Resource") and the matching button
+   components/dashboard/ResourceCategoryPage.js adds to its own
+   detail header (`.resources-upload-btn--detail`, pushed to the far
+   right via margin-left:auto so it doesn't disturb the existing
+   icon+title layout). Both buttons share one recipe, copied from
+   .academic-add-btn above — same teal "add" action, just relabelled,
+   so Upload reads as the same kind of control as "+ Add Academic
+   Year" / "+ Add Semester" / "+ Add Subject". The dialog itself
+   (components/dashboard/UploadResourceDialog.js) styles itself
+   inline instead — see that file's own header for why, same
+   reasoning as the Academic Manager's Add/Edit dialogs. */
+
+.resources-hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.resources-hub-header h2 {
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resources-upload-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+.resources-upload-btn:hover {
+  background: rgba(93, 202, 165, 0.2);
+}
+
+.resources-upload-btn-icon {
+  font-family: var(--ff-mono);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.resources-upload-btn--detail {
+  margin-left: auto;
+  flex: none;
+}
+
+/* ─── Placeholder ("Coming Soon") panel ─────────────────────────── */
+
+.placeholder-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  min-height: 360px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 48px 24px;
+  background: var(--surface);
+}
+
+.placeholder-panel-icon {
+  font-size: 36px;
+}
+
+.placeholder-panel h1 {
+  font-size: 22px;
+  color: var(--text);
+}
+
+.placeholder-panel-badge {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+  background: rgba(239, 159, 39, 0.12);
+  border: 1px solid rgba(239, 159, 39, 0.35);
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+.placeholder-panel p {
+  color: var(--text2);
+  font-size: 14px;
+  max-width: 420px;
+}
+
+/* ─── User Management (Sprint 2 — User Management, Phase 1) ────────
+   Read-only admin page over `profiles`: search field, status line,
+   row list (avatar + name + role badge + joined date), and its
+   loading skeleton. `.admin-role-badge` / `.stat-card` / `.stat-grid`
+   above are reused as-is for the role badge and stats row — nothing
+   new added for those. `.users-list` mirrors `.resources-list` above
+   exactly (same surface/border/radius/gap language) so this reads as
+   another panel in the same console, not a bolt-on. */
+
+.users-search-field {
+  position: relative;
+  max-width: 360px;
+  margin-bottom: 16px;
+}
+
+.users-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.users-search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 34px;
+  color: var(--text);
+  font-family: var(--ff-body);
+  font-size: 14px;
+}
+
+.users-search-input::placeholder {
+  color: var(--text3);
+}
+
+.users-search-input:focus {
+  outline: none;
+  border-color: var(--teal);
+}
+
+.users-search-input:disabled,
+.users-search-clear:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.users-search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.users-search-clear:hover {
+  color: var(--text);
+  background: var(--bg3);
+}
+
+.users-status {
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  margin-bottom: 12px;
+}
+
+.users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.users-list-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  padding: 14px 18px;
+}
+
+.users-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  color: var(--bg);
+  font-family: var(--ff-display);
+  font-weight: 600;
+  font-size: 15px;
+  overflow: hidden;
+}
+
+.users-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.users-list-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.users-list-item-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.users-list-item-name {
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.users-list-item-meta {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  color: var(--text3);
+  letter-spacing: 0.02em;
+}
+
+.users-list-item--skeleton .users-avatar {
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 37%, var(--bg3) 63%);
+  background-size: 400px 100%;
+  animation: users-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.users-skeleton-line {
+  display: block;
+  height: 11px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 37%, var(--bg3) 63%);
+  background-size: 400px 100%;
+  animation: users-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.users-skeleton-line--name {
+  width: 45%;
+  max-width: 160px;
+  height: 13px;
+}
+
+.users-skeleton-line--meta {
+  width: 30%;
+  max-width: 110px;
+}
+
+@keyframes users-skeleton-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+/* ─── Empty state (components/common/EmptyState.js) ──────────────────
+   Generic component; styled here for the Admin Console since this
+   route doesn't link styles/pages/vault.css (that file's only other
+   caller today). Same visual family as .stat-card / .resources-empty-state
+   above — surface card, centered icon + heading. Reused as-is for User
+   Management's empty AND error states, just different icon / title /
+   message / action per call site — see AdminUsersPage.js. */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 240px;
+  padding: 40px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.empty-state-icon {
+  font-size: 32px;
+}
+
+.empty-state-title {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+}
+
+.empty-state-message {
+  color: var(--text2);
+  font-size: 13.5px;
+  max-width: 380px;
+  overflow-wrap: anywhere;
+}
+
+.empty-state-action {
+  margin-top: 6px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.empty-state-action:hover {
+  background: rgba(93, 202, 165, 0.2);
+}
+
+/* ─── Loading / unauthorized states ─────────────────────────────── */
+
+.admin-gate-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+/* components/dashboard/AccessRestrictedScreen.js — a signed-in,
+   non-admin visitor's landing spot on an admin-only route, filling
+   the same #admin-app slot .admin-gate-loading above occupies while
+   createAdminLayout() is still checking. */
+.admin-access-restricted {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 100vh;
+  padding: 40px 24px;
+}
+
+.admin-access-restricted-icon {
+  font-size: 40px;
+  margin-bottom: 4px;
+}
+
+.admin-access-restricted-title {
+  font-family: var(--ff-display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+.admin-access-restricted-message {
+  font-size: 14px;
+  color: var(--text2);
+  max-width: 360px;
+  margin: 0;
+}
+
+.admin-access-restricted-action {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-family: var(--ff-body);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 11px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-access-restricted-action:hover {
+  background: rgba(93, 202, 165, 0.2);
+  border-color: rgba(93, 202, 165, 0.5);
+}
+
+/* ─── Settings (Sprint 2 — Settings, Phase 1) ───────────────────────
+   Phase 1 is UI only — General/Branding have nothing behind them yet
+   (see pages/admin/AdminSettingsPage.js's own header). Panel shell
+   reuses .academic-years-panel's exact surface/border/radius/gap
+   language above so this reads as another panel in the same console,
+   not a bolt-on (same reasoning the User Management rules above give
+   for .users-list). Field/input recipe matches the dialogs' shared
+   inline CONTROL_BASE_STYLE/LABEL_STYLE/FIELD_STYLE (see e.g.
+   components/dashboard/AddSubjectDialog.js), expressed as real
+   classes here since this is a page, not a dialog. */
+
+.settings-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.settings-section-header h2 {
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.settings-section-header p {
+  color: var(--text2);
+  font-size: 13px;
+}
+
+.settings-grid,
+.settings-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-label {
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text2);
+}
+
+.settings-input {
+  width: 100%;
+  font-family: var(--ff-body);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.settings-input::placeholder {
+  color: var(--text3);
+}
+
+.settings-input:focus {
+  outline: none;
+  border-color: var(--teal);
+}
+
+.settings-branding-grid {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+}
+
+.settings-branding-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-branding-field--disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.settings-branding-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--bg3);
+  border: 1px dashed var(--border2);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.settings-branding-box--logo {
+  min-height: 160px;
+}
+
+.settings-branding-box--banner {
+  min-height: 120px;
+}
+
+.settings-branding-box--filled {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+}
+
+/* Empty state: one full-cover <button> rather than making the whole
+   box a button — the filled state below needs two real, sibling
+   <button>s (Change/Remove) of its own, and a button can't contain
+   another button without producing invalid, screen-reader-hostile
+   markup. See AdminSettingsPage.js#createBrandingField()'s own
+   comment for the full reasoning. */
+.settings-branding-trigger {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 20px 16px;
+  background: none;
+  border: none;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.settings-branding-trigger:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.settings-branding-trigger:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+}
+
+.settings-branding-icon {
+  font-size: 26px;
+  opacity: 0.8;
+}
+
+.settings-branding-label {
+  font-family: var(--ff-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text2);
+}
+
+.settings-branding-note {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.settings-branding-preview {
+  max-width: 100%;
+  max-height: 88px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--bg2);
+}
+
+.settings-branding-actions {
+  display: flex;
+  gap: 16px;
+}
+
+.settings-branding-action {
+  font-family: var(--ff-body);
+  font-size: 12px;
+  font-weight: 500;
+  background: none;
+  border: none;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--teal);
+}
+
+.settings-branding-action:hover,
+.settings-branding-action:focus-visible {
+  background: rgba(93, 202, 165, 0.12);
+}
+
+.settings-branding-action--danger {
+  color: var(--red);
+}
+
+.settings-branding-action--danger:hover,
+.settings-branding-action--danger:focus-visible {
+  background: rgba(226, 67, 74, 0.12);
+}
+
+.settings-branding-error {
+  min-height: 15px;
+  font-family: var(--ff-body);
+  font-size: 12px;
+  color: var(--red);
+}
+
+.settings-info-card {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-info-icon {
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+.settings-info-value {
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.settings-info-label {
+  font-size: 12px;
+  color: var(--text2);
+}
+
+.settings-save-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.settings-save-note {
+  color: var(--text2);
+  font-size: 13px;
+}
+
+.settings-save-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+.settings-save-btn:hover {
+  background: rgba(93, 202, 165, 0.2);
+}
+
+/* ─── Student Manager (Sprint 2 Phase 3 — Admin Student Manager) ───
+   StudentsPanel.js/BatchesPanel.js style their own panels, tables,
+   and row actions entirely inline (same convention as SubjectsPanel.js
+   above — see those files' own headers), so — same as that pair —
+   nothing for the table itself lives here. What's here is only what
+   those inline styles can't reasonably cover on their own:
+
+     .students-search-* / .students-status — visually identical to
+     .users-search-* / .users-status above, but kept as their own small,
+     self-contained copy rather than a cross-feature class reuse —
+     the same "each feature keeps its own copy" reasoning
+     styles/pages/students.css's own header already applies to
+     .empty-state/.sr-only there (a real second consumer, not a
+     hypothetical one, is what earns a shared stylesheet — see that
+     file's header). No margin-bottom here the way .users-search-field
+     has: StudentsPanel.js lays its own toolbar/status/table out via a
+     flex column with `gap`, not hand-rolled margins.
+
+     .students-toolbar/.students-batch-filter — genuinely new: no
+     existing "search field plus a filter select, side by side" recipe
+     anywhere else in this stylesheet to copy from. The toolbar's own
+     flex layout is set inline (StudentsPanel.js's TOOLBAR_STYLE); only
+     the batch filter select's own look is defined here.
+
+     .avatar/.avatar img — StudentsPanel.js is components/common/
+     Avatar.js's first consumer outside the Student Directory pages,
+     exactly the trigger Avatar.js's own header names for promoting
+     its styling out of styles/pages/students.css. Rather than link
+     that whole stylesheet into admin/students/index.html (pulling in
+     a page's worth of unrelated Directory-only chrome, and risking a
+     collision with this file's own, differently-sized .empty-state
+     rules above), these two rules are the same small, self-contained
+     duplicate students.css's own header already defends doing for
+     .empty-state/.sr-only against vault.css — see that file's
+     "Avatar" section for the byte-for-byte source. .avatar--table is
+     new: a compact size modifier for a table row, where the 64px
+     default (sized for a directory card's focal point) would
+     overwhelm a single line of text next to it. */
+
+.students-search-field {
+  position: relative;
+  max-width: 320px;
+}
+
+.students-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.students-search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 34px;
+  color: var(--text);
+  font-family: var(--ff-body);
+  font-size: 14px;
+}
+
+.students-search-input::placeholder {
+  color: var(--text3);
+}
+
+.students-search-input:focus {
+  outline: none;
+  border-color: var(--teal);
+}
+
+.students-search-input:disabled,
+.students-search-clear:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.students-search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.students-search-clear:hover {
+  color: var(--text);
+  background: var(--bg3);
+}
+
+.students-batch-filter {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: var(--ff-body);
+  font-size: 14px;
+  cursor: pointer;
+  min-width: 180px;
+}
+
+.students-batch-filter:focus {
+  outline: none;
+  border-color: var(--teal);
+}
+
+.students-status {
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--teal);
+  font-family: var(--ff-display);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar--table {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+
+/* FINAL ADMIN MICRO-FIX — sized to match .teacher-photo-preview's own
+   76px (64px at the same ≤480px breakpoint that shrinks it), so a
+   student's initial-letter fallback (StudentPhotoField.js, used when
+   there's no uploaded photo yet) sits at the same size an actual
+   photo would once one is picked. See that file's own header for why
+   this shows an initial letter here at all rather than
+   .teacher-photo-icon's generic "👤". */
+.avatar--photo-field {
+  width: 76px;
+  height: 76px;
+  font-size: 26px;
+}
+
+/* ─── Gallery Manager (Sprint 3 Phase 3A — Admin Gallery Memory
+   Management) ────────────────────────────────────────────────────
+   components/dashboard/GalleryMemoriesPage.js (hub: one row per
+   memory) and GalleryMemoryDetailPage.js (a single memory's own
+   view). Same surface/border/radius/gap language as
+   .academic-years-panel / .resources-hub above, so this reads as
+   another panel in the same console rather than a bolt-on. The row
+   list itself mirrors .resources-list/.resources-list-item's exact
+   recipe — its own copy of it though, not a shared class, same
+   "each feature keeps its own copy" precedent .users-list and the
+   Student Manager section above already follow (see this file's own
+   note under that section). Add/Edit Memory dialogs
+   (AddMemoryDialog.js/EditMemoryTitleDialog.js) style themselves
+   inline, same convention as every other Add/Edit dialog in
+   components/dashboard/ — nothing for them lives here.
+
+   Sprint 3 Phase 3B (Media Uploads + External Links) added the
+   .gallery-admin-media-* toolbar rules and the .gallery-media-* grid/
+   tile rules below — the detail view's media section is real upload UI
+   and a real media grid as of that phase, not the plain .empty-state
+   placeholder this comment described through Phase 3A; see this
+   section's own later comment on exactly why the grid/tile rules are a
+   deliberate duplicate of styles/pages/gallery.css's own rules of the
+   same name, rather than a shared stylesheet.
+
+   Sprint 3 Phase 3C (Media Deletion, Storage Cleanup & UI Polish) adds
+   three more small pieces, all Admin-only (none of this reaches
+   styles/pages/gallery.css, since none of the markup it styles ever
+   renders on the Public Gallery — see components/gallery/
+   GalleryMediaGrid.js's own header for why):
+     - .gallery-admin-media-section-header + .gallery-admin-clear-media-btn
+       — a small header row pairing the existing "Media" heading with a
+       new, destructive-styled "Clear All" button, same
+       flex/align-items/justify-content/gap/flex-wrap recipe
+       .gallery-admin-hub-header above already uses for its own
+       title-plus-action row.
+     - .gallery-media-tile-wrapper (+ its --image/--link modifier
+       classes) and .gallery-media-delete-btn — the non-interactive
+       wrapper GalleryMediaGrid.js now introduces around each tile,
+       Admin-only, so a Delete control can sit as that tile's sibling
+       instead of nesting inside its own `<button>`/`<a>` (invalid
+       markup) — see the .gallery-media-tile rules themselves, below,
+       for exactly how this wrapper takes over their aspect-ratio/
+       radius/overflow/background/border and hands the nested tile a
+       plain absolute-fill instead.
+   This phase otherwise deliberately leaves the rest of this section
+   alone: audited property-by-property against .resources-hub/
+   .resources-list/.resources-detail-header's own equivalents above and
+   found already consistent — see this phase's own final report, not
+   this comment, for that audit. */
+
+.gallery-admin-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gallery-admin-hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gallery-admin-hub-header h2 {
+  font-family: var(--ff-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Same teal "add" action recipe as .academic-add-btn/.resources-upload-btn/.settings-save-btn above. */
+.gallery-admin-add-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+.gallery-admin-add-btn:hover {
+  background: rgba(93, 202, 165, 0.2);
+}
+
+.gallery-admin-add-btn-icon {
+  font-family: var(--ff-mono);
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Hairline-separated row list — same recipe as .resources-list/.users-list above. */
+.gallery-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.gallery-admin-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  padding: 14px 16px;
+}
+
+.gallery-admin-list-item-icon {
+  font-size: 17px;
+  line-height: 1;
+  flex: none;
+}
+
+.gallery-admin-list-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gallery-admin-list-item-title {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gallery-admin-list-item-meta {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.02em;
+}
+
+/* FINAL ADMIN MICRO-FIX §16-19: the bespoke recipe that used to live
+   here for .gallery-admin-list-item-manage/-delete (transparent fill +
+   border, blue/red by semantic, matching .resources-list-item-open/
+   .resources-list-item-delete above) is retired — both buttons
+   (components/dashboard/GalleryMemoriesPage.js) now carry admin-btn +
+   an admin-btn--secondary/--danger variant instead, the same shared
+   system Student/Teacher Manager's own row actions use. Keeping this
+   block alongside those classes would just be the "second button
+   design system" §17 warns against maintaining once two systems
+   target the same element — even harmlessly, since (by cascade order)
+   the shared classes' own rules, further down this file, always won
+   anyway. The two classNames themselves stay on the buttons only as
+   stable hooks (aria-label pairs with them, and gallery-admin-
+   list-item-actions right above still needs real children to lay
+   out) — this file just no longer styles them directly. */
+.gallery-admin-list-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* Same back-link recipe as .resources-back-link above. */
+.gallery-admin-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 2px;
+  transition: color 0.15s ease;
+}
+
+.gallery-admin-back-link:hover {
+  color: var(--teal);
+}
+
+.gallery-admin-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Same shell recipe as .resources-detail-header above. */
+.gallery-admin-detail-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.gallery-admin-detail-icon {
+  font-size: 30px;
+  line-height: 1;
+  flex: none;
+}
+
+.gallery-admin-detail-header-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gallery-admin-detail-header-text h2 {
+  font-family: var(--ff-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gallery-admin-detail-header-text p {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  color: var(--text3);
+  margin-top: 4px;
+}
+
+/* Same .academic-action-btn--edit recipe above, sized to match the
+   detail header's other text instead of a table row. */
+.gallery-admin-edit-title-btn {
+  flex: none;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--blue);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.gallery-admin-edit-title-btn:hover,
+.gallery-admin-edit-title-btn:focus-visible {
+  background: rgba(55, 138, 222, 0.12);
+  border-color: rgba(55, 138, 222, 0.35);
+}
+
+/* ─── Media section (Sprint 3 Phase 3B — Media Uploads + External
+   Links). Toolbar below is a dedicated copy of .gallery-admin-add-btn
+   above rather than a reuse of that exact class — this section has
+   THREE buttons, and .gallery-admin-add-btn's own mobile rule further
+   down this file (search "gallery-admin-add-btn span:last-child")
+   collapses it to icon-only, which would make three "+"-only buttons
+   indistinguishable from each other; keeping this a separate class
+   means these three keep their full label at every width instead
+   (wrapping via flex-wrap below), and the hub's own single Add Memory
+   button is untouched. Same "each feature keeps its own copy"
+   precedent this file's Gallery Manager section already follows. ─── */
+
+.gallery-admin-media-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* "Media" heading + "Clear All" (Sprint 3 Phase 3C — only rendered
+   when the memory already has media; see
+   GalleryMemoryDetailPage.js#createMediaSectionHeader()'s own doc
+   comment). Same title-plus-action row recipe as
+   .gallery-admin-hub-header above. */
+.gallery-admin-media-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gallery-admin-media-heading {
+  font-family: var(--ff-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Same shape as .gallery-admin-edit-title-btn above (padding, radius,
+   font-size) but the red destructive recipe .gallery-admin-list-item-
+   delete already uses, since this removes every media item in the
+   memory rather than editing one field. :disabled covers this
+   button's busy ("Clearing…") state — see this feature's own "Loading
+   / Disabled States" requirement and GalleryMemoryDetailPage.js's own
+   handleClearAllClick(). */
+.gallery-admin-clear-media-btn {
+  flex: none;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--red);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.gallery-admin-clear-media-btn:hover,
+.gallery-admin-clear-media-btn:focus-visible {
+  background: rgba(226, 67, 74, 0.12);
+  border-color: rgba(226, 67, 74, 0.35);
+}
+
+.gallery-admin-clear-media-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gallery-admin-media-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gallery-admin-media-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  border-radius: 8px;
+  color: var(--teal);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 9px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.gallery-admin-media-btn:hover,
+.gallery-admin-media-btn:focus-visible {
+  background: rgba(93, 202, 165, 0.2);
+}
+
+.gallery-admin-media-btn-icon {
+  font-family: var(--ff-mono);
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Media grid + tiles (components/gallery/GalleryMediaGrid.js, reused
+   as-is here — see GalleryMemoryDetailPage.js's own header for why).
+   Deliberate duplicate of styles/pages/gallery.css's own rules of the
+   same name rather than a <link> to that stylesheet — this file only
+   ever links admin.css (admin/gallery/index.html), same "duplicate,
+   don't share a stylesheet across pages" precedent this project's
+   .empty-state* rules already set (compare this file's own
+   .empty-state* block above against gallery.css's and students.css's —
+   three identical copies, one per page, on purpose). */
+
+.gallery-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.gallery-media-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+}
+
+.gallery-media-tile-img,
+.gallery-media-tile-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gallery-media-tile--image {
+  padding: 0;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.gallery-media-tile--image:hover,
+.gallery-media-tile--image:focus-visible {
+  border-color: var(--teal);
+  transform: scale(1.015);
+}
+
+.gallery-media-tile--video {
+  background: #000;
+}
+
+.gallery-media-tile--link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--text2);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.gallery-media-tile--link:hover,
+.gallery-media-tile--link:focus-visible {
+  border-color: var(--teal);
+  background: var(--surface);
+}
+
+.gallery-media-tile-link-icon {
+  font-size: 22px;
+}
+
+.gallery-media-tile-link-label {
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gallery-media-tile-link-host {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  color: var(--text3);
+  overflow-wrap: anywhere;
+}
+
+.gallery-media-tile-link-open {
+  margin-top: 2px;
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  color: var(--teal);
+}
+
+/* Admin-only Delete overlay (Sprint 3 Phase 3C — Media Deletion,
+   Storage Cleanup & UI Polish). GalleryMediaGrid.js wraps a tile in
+   .gallery-media-tile-wrapper ONLY when it's given an `onDeleteItem`
+   callback — Admin Gallery only, see that file's own header — so
+   nothing below ever renders on the Public Gallery and none of it is
+   duplicated into styles/pages/gallery.css.
+
+   The wrapper takes over the exact aspect-ratio/radius/overflow/
+   background/border recipe .gallery-media-tile itself carries above,
+   and the nested .gallery-media-tile sheds its own copy of that chrome
+   (absolute-fill instead) so the two never double up — same rendered
+   square tile either way, just with an extra non-interactive wrapper
+   and a sibling Delete button in Admin mode. The --image/--link
+   modifier classes restore the hover border-color
+   .gallery-media-tile--image/--link would have shown directly before
+   this wrapper existed (its own border is removed at the nested level
+   above to avoid a doubled edge). */
+.gallery-media-tile-wrapper {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+}
+
+.gallery-media-tile-wrapper .gallery-media-tile {
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.gallery-media-tile-wrapper--image:hover,
+.gallery-media-tile-wrapper--image:focus-within {
+  border-color: var(--teal);
+}
+
+.gallery-media-tile-wrapper--link:hover,
+.gallery-media-tile-wrapper--link:focus-within {
+  border-color: var(--teal);
+  background: var(--surface);
+}
+
+/* Small "×" overlay button, top-right of every tile. Dark translucent
+   backdrop — the same rgba(6,10,16,...) DeleteConfirmationDialog.js's
+   own overlay already uses — rather than this file's usual
+   transparent-plus-tinted-border button recipe, so it stays legible
+   sitting on top of an arbitrary photo/video frame instead of just
+   this app's own surface colors. :disabled is this button's busy
+   ("Deleting…" — set via GalleryMediaGrid.js's own `setBusy` closure,
+   see that file's header) state. */
+.gallery-media-delete-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 7px;
+  background: rgba(6, 10, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.gallery-media-delete-btn:hover,
+.gallery-media-delete-btn:focus-visible {
+  background: rgba(226, 67, 74, 0.85);
+  border-color: rgba(226, 67, 74, 0.9);
+}
+
+.gallery-media-delete-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ─── Responsive: tablet & mobile ───────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .admin-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    box-shadow: 12px 0 32px rgba(0, 0, 0, 0.4);
+  }
+
+  .admin-shell.is-sidebar-open .admin-sidebar {
+    transform: translateX(0);
+  }
+
+  .admin-shell.is-sidebar-open .admin-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 35;
+  }
+
+  .admin-sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .admin-content {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-topbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+
+  .admin-user-name {
+    display: none;
+  }
+
+  .admin-content {
+    padding: 16px;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .placeholder-panel {
+    min-height: 280px;
+    padding: 32px 16px;
+  }
+
+  .academic-years-panel {
+    padding: 16px;
+  }
+
+  .academic-add-btn span:last-child {
+    display: none;
+  }
+
+  .academic-add-btn {
+    padding: 9px 11px;
+  }
+
+  .academic-years-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .academic-action-btn {
+    width: 100%;
+  }
+
+  /* ── Resource Manager (Phase 4.1) ──────────────────────────────
+     Same shrink treatment .stat-grid and .placeholder-panel already
+     get above, applied to the hub grid and empty-state card. */
+  .resources-category-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .resources-empty-state {
+    min-height: 180px;
+    padding: 28px 16px;
+  }
+
+  .resources-detail-header {
+    padding: 16px;
+  }
+
+  .resources-list-item {
+    padding: 12px 14px;
+  }
+
+  /* ── Resource Upload (Phase 4.2) ────────────────────────────────
+     Same "hide the label, shrink the padding" treatment as
+     .academic-add-btn above, applied to both Upload Resource
+     buttons. .resources-hub-header stacks its own children (already
+     flex-wrap: wrap from the base rule) the same way
+     .academic-years-header does at this width. */
+  .resources-upload-btn span:last-child {
+    display: none;
+  }
+
+  .resources-upload-btn {
+    padding: 9px 11px;
+  }
+
+  /* ── Semesters / Subjects panels (Phase 3.5.5 polish) ──────────
+     SemestersPanel.js/SubjectsPanel.js style themselves inline
+     (see those files' headers), so they never inherited the mobile
+     compacting above — only Academic Years had it. Same values,
+     added here so all three Academic Manager panels match at this
+     breakpoint. `!important` is only used where the inline style
+     actually sets that property (panel padding, the add-button's
+     padding, and the actions wrapper's flex layout); the label-hiding
+     and button-width rules need no override since nothing inline
+     sets those already. */
+  .semesters-panel,
+  .subjects-panel {
+    padding: 16px !important;
+  }
+
+  .semesters-add-btn span:last-child,
+  .subjects-add-btn span:last-child {
+    display: none;
+  }
+
+  .semesters-add-btn,
+  .subjects-add-btn {
+    padding: 9px 11px !important;
+  }
+
+  .semesters-actions,
+  .subjects-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+
+  .semesters-action-btn,
+  .subjects-action-btn {
+    width: 100%;
+  }
+
+  /* ── User Management (Sprint 2 — User Management, Phase 1) ──────
+     Same shrink treatment .resources-list-item and
+     .resources-empty-state already get above, applied to the users
+     list/avatar and its empty/error state. */
+  .users-search-field {
+    max-width: none;
+  }
+
+  .users-list-item {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .users-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+  }
+
+  .empty-state {
+    min-height: 180px;
+    padding: 28px 16px;
+  }
+
+  /* ── Settings (Sprint 2 — Settings, Phase 1) ────────────────────
+     Same panel-padding shrink every other admin panel gets at this
+     width (.academic-years-panel above). Branding's fixed 200px/1fr
+     grid collapses to one column; the Save row stacks and its button
+     goes full-width, same treatment .academic-action-btn gets above. */
+  .settings-section {
+    padding: 16px;
+  }
+
+  .settings-grid,
+  .settings-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-branding-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-branding-box--logo {
+    min-height: 120px;
+  }
+
+  .settings-save-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .settings-save-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* ── Student Manager (Sprint 2 Phase 3 — Admin Student Manager) ──
+     StudentsPanel.js/BatchesPanel.js style themselves inline, same as
+     SemestersPanel.js/SubjectsPanel.js above — same values, same
+     `!important` scoping rule: only used where the inline style
+     actually sets that property (panel padding, the add-button's
+     padding, the actions wrapper's flex layout, and the toolbar's own
+     flex layout — StudentsPanel.js's TOOLBAR_STYLE). */
+  .students-panel,
+  .batches-panel {
+    padding: 16px !important;
+  }
+
+  .students-add-btn span:last-child,
+  .batches-add-btn span:last-child {
+    display: none;
+  }
+
+  .students-add-btn,
+  .batches-add-btn {
+    padding: 9px 11px !important;
+  }
+
+  .students-actions,
+  .batches-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+
+  .students-action-btn,
+  .batches-action-btn {
+    width: 100%;
+  }
+
+  /* Toolbar stacks (search field above batch filter, both full-width)
+     rather than wrapping side by side at this width — StudentsPanel.js's
+     TOOLBAR_STYLE sets flex-direction/align-items inline, so both need
+     `!important` here; .students-search-field's own max-width is a
+     plain CSS rule (like .users-search-field above), so it doesn't. */
+  .students-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .students-search-field {
+    max-width: none;
+  }
+
+  /* ── Gallery Manager (Sprint 3 Phase 3A — Admin Gallery Memory
+     Management) ────────────────────────────────────────────────
+     Same shrink treatment .resources-upload-btn/.resources-list-item/
+     .resources-detail-header already get above, applied to the
+     memories list's own Add Memory button, rows, and detail header.
+     .gallery-media-grid's own tile shrink (Sprint 3 Phase 3B) matches
+     styles/pages/gallery.css's own 640px rule of the same name
+     exactly — see this file's non-responsive Gallery Manager section
+     above for why that block is a duplicate copy, not a shared link. */
+  .gallery-admin-add-btn span:last-child {
+    display: none;
+  }
+
+  .gallery-admin-add-btn {
+    padding: 9px 11px;
+  }
+
+  .gallery-admin-list-item {
+    padding: 12px 14px;
+  }
+
+  .gallery-admin-detail-header {
+    padding: 16px;
+  }
+
+  .gallery-media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SHARED ADMIN CONTROLS — UI Polish phase, spec §11
+   ═══════════════════════════════════════════════════════════════
+   Every text input, select, textarea, and button across the Admin
+   Console has, until now, been either a bare browser-default element
+   (AdminUsersPage.js's search field, several toolbar controls) or its
+   own one-off inline `style=""` block copied from dialog to dialog
+   (AddSubjectDialog.js, AddStudentDialog.js, DeleteConfirmationDialog.js,
+   and every other components/dashboard/*Dialog.js — see any one of
+   their own headers for "styling is inline, copied 1:1 from
+   AddSemesterDialog.js"). Both produced a visually consistent *result*
+   (every dialog already looks like every other dialog — the copying
+   worked), but there was never a single, real definition of "what an
+   admin control looks like" to point new work at, and no way to
+   change it in one place.
+
+   This section is that definition — tokens, spacing, and colors
+   copied from the inline blocks above rather than invented, so
+   nothing already on screen changes shape. Existing dialogs/panels
+   keep working exactly as they already did (their inline styles still
+   apply, unchanged); adopting these classes in place of an inline
+   block is this phase's own targeted follow-up pass (see the UI
+   Polish implementation report's "Admin UI changes" section for
+   exactly which files were switched over this phase, and which still
+   have their original inline styles pending a future pass — moving
+   every dialog over is a real, mechanical, low-risk change, just a
+   larger one than this phase's remaining footprint allows in full).
+   New admin work should reach for these classes first.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Text inputs / selects / textareas ──────────────────────────
+   One shared recipe for every text-entry control in the Admin
+   Console — search fields, dialog form fields, filter dropdowns.
+   Copied from AddSubjectDialog.js's CONTROL_BASE_STYLE /
+   AdminUsersPage.js's search input (the two most common shapes
+   already in use), so applying `.admin-input` to either one changes
+   nothing about how it already looks. */
+
+.admin-input,
+.admin-select,
+.admin-textarea {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  font-family: var(--ff-body);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.admin-textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.admin-select {
+  cursor: pointer;
+  /* Custom chevron — browser-default select arrows read as "raw
+     browser control" even once color/border/radius match everything
+     else around them; this is the one part of a <select> CSS alone
+     can't reskin without one. */
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%238BA8C4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 34px;
+}
+
+.admin-input::placeholder,
+.admin-textarea::placeholder {
+  color: var(--text3);
+}
+
+.admin-input:hover,
+.admin-select:hover,
+.admin-textarea:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.admin-input:focus,
+.admin-select:focus,
+.admin-textarea:focus,
+.admin-input:focus-visible,
+.admin-select:focus-visible,
+.admin-textarea:focus-visible {
+  outline: none;
+  border-color: var(--teal);
+  background: var(--bg2);
+}
+
+.admin-input:disabled,
+.admin-select:disabled,
+.admin-textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* A search field with a leading icon glyph — AdminUsersPage.js's/
+   StudentsPanel.js's search fields both already have this shape; this
+   just gives it one shared, named wrapper instead of two ad hoc ones. */
+.admin-search-field {
+  position: relative;
+}
+
+.admin-search-field .admin-input {
+  padding-left: 38px;
+}
+
+.admin-search-field-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3);
+  pointer-events: none;
+  display: flex;
+}
+
+/* ─── Buttons ──────────────────────────────────────────────────────
+   Four variants, matching the exact four this spec names: Primary
+   ("+ Add Student", "+ Add Memory"), Secondary ("Edit"), Danger
+   ("Delete"), Special ("Remove Claim"). Colors are the same
+   teal/neutral/red/amber recipes already used ad hoc throughout
+   components/dashboard/*Dialog.js and *Panel.js — consolidated, not
+   changed, so a button that adopts one of these classes keeps its
+   current color exactly, just becomes a single shared definition
+   instead of another inline copy. */
+
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  font-family: var(--ff-body);
+  font-weight: 600;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.admin-btn:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.admin-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Primary — teal, the "create/save" action. "+ Add Student" / "+ Add
+   Memory" / dialogs' own Save-Changes-shaped submit buttons. */
+.admin-btn--primary {
+  background: rgba(93, 202, 165, 0.12);
+  border-color: rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+}
+
+.admin-btn--primary:hover,
+.admin-btn--primary:focus-visible {
+  background: rgba(93, 202, 165, 0.2);
+}
+
+/* Secondary — neutral outline, a non-destructive row action. "Edit". */
+.admin-btn--secondary {
+  background: transparent;
+  border-color: var(--border2);
+  color: var(--text2);
+}
+
+.admin-btn--secondary:hover,
+.admin-btn--secondary:focus-visible {
+  background: var(--bg3);
+  color: var(--text);
+}
+
+/* Danger — red, destructive. "Delete". */
+.admin-btn--danger {
+  background: rgba(226, 67, 74, 0.12);
+  border-color: rgba(226, 67, 74, 0.35);
+  color: var(--red);
+}
+
+.admin-btn--danger:hover,
+.admin-btn--danger:focus-visible {
+  background: rgba(226, 67, 74, 0.2);
+}
+
+/* Special — amber, an uncommon/administrative action distinct from
+   plain Edit/Delete. "Remove Claim" (pages/admin/AdminStudentsPage.js
+   — undoes a student's own self-service profile claim; adjacent to
+   Delete in severity but a materially different action, so it gets
+   its own color rather than borrowing Danger's). */
+.admin-btn--special {
+  background: rgba(239, 159, 39, 0.12);
+  border-color: rgba(239, 159, 39, 0.35);
+  color: #EF9F27;
+}
+
+.admin-btn--special:hover,
+.admin-btn--special:focus-visible {
+  background: rgba(239, 159, 39, 0.2);
+}
+
+.admin-btn--sm {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+/* ─── Action groups ────────────────────────────────────────────────
+   The row of buttons at the end of a table/list row (Edit + Delete,
+   sometimes + Remove Claim), and a dialog's own footer row (Cancel +
+   Save) — same wrapping-flex shape, one shared name for both instead
+   of each panel/dialog declaring its own FOOTER_STYLE. */
+
+.admin-action-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-action-group--end {
+  justify-content: flex-end;
+}
+
+/* ─── Responsive — desktop/tablet/mobile alignment (spec §13) ────── */
+
+@media (max-width: 900px) {
+  .admin-action-group {
+    gap: 6px;
+  }
+
+  .admin-btn {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-action-group--end {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .admin-btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* ─── Teacher Manager list (pages/admin/AdminTeachersPage.js) ─────
+   A flat row list rather than SubjectsPanel.js's/StudentsPanel.js's
+   own table — spec §12's directory has 4 fields and no sub-grouping
+   (no batches/semesters concept the way Students has), so a table's
+   column header row would mostly be empty ceremony. */
+
+.teacher-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.teacher-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.teacher-row-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.teacher-row-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.teacher-row-name-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.teacher-row-name {
+  font-family: var(--ff-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.teacher-row-inactive-badge {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text3);
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+
+.teacher-row-meta {
+  font-size: 12.5px;
+  color: var(--text2);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .teacher-row {
+    flex-wrap: wrap;
+  }
+
+  .teacher-row-info {
+    min-width: 160px;
+  }
+
+  .teacher-row .admin-action-group {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Teacher Photo field (components/dashboard/TeacherFormDialog.js)
+   FINAL PRE-LAUNCH FIX — Teacher Photo Upload
+   ═══════════════════════════════════════════════════════════════
+   Same box/trigger/actions/error shape as "Settings Branding" above
+   (.settings-branding-*) — same tokens, same states, same documented
+   "single full-cover <button> when empty; plain <div> with two
+   sibling <button>s when filled" accessibility shape — with one
+   difference: .teacher-photo-preview is a fixed 1:1 circle (a
+   headshot, not a logo/banner), so the box around it is sized to
+   match rather than reusing settings-branding-box--logo/--banner. */
+
+.teacher-photo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.teacher-photo-field--disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.teacher-photo-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  min-height: 120px;
+  background: var(--bg3);
+  border: 1px dashed var(--border2);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.teacher-photo-box--filled {
+  gap: 10px;
+  padding: 14px;
+}
+
+.teacher-photo-trigger {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px 12px;
+  background: none;
+  border: none;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.teacher-photo-trigger:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.teacher-photo-trigger:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+}
+
+.teacher-photo-icon {
+  font-size: 24px;
+  opacity: 0.8;
+}
+
+.teacher-photo-note {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.teacher-photo-preview {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg2);
+}
+
+.teacher-photo-actions {
+  display: flex;
+  gap: 14px;
+}
+
+.teacher-photo-action {
+  font-family: var(--ff-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  background: none;
+  border: none;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--teal);
+}
+
+.teacher-photo-action:hover,
+.teacher-photo-action:focus-visible {
+  background: rgba(93, 202, 165, 0.12);
+}
+
+.teacher-photo-action--danger {
+  color: var(--red);
+}
+
+.teacher-photo-action--danger:hover,
+.teacher-photo-action--danger:focus-visible {
+  background: rgba(226, 67, 74, 0.12);
+}
+
+.teacher-photo-error {
+  min-height: 15px;
+  font-family: var(--ff-body);
+  font-size: 12px;
+  color: var(--red);
+}
+
+@media (max-width: 480px) {
+  /* Admin Teacher form must remain usable at smaller widths (spec §11) —
+     same breakpoint .add-subject-dialog itself already narrows at. */
+  .teacher-photo-box {
+    width: 104px;
+    min-height: 104px;
+  }
+
+  .teacher-photo-preview {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* FINAL ADMIN MICRO-FIX — Student Manager Photo Upload.
+   components/dashboard/StudentPhotoField.js, shared by
+   AddStudentDialog.js/EditStudentDialog.js, replacing both dialogs'
+   old plain-text "Avatar URL" field. Byte-for-byte the same recipe as
+   .teacher-photo-* above (this phase's own spec: "The existing Teacher
+   Manager photo uploader is already correct... Use its architecture
+   and UX as the reference") under a parallel student-photo-* prefix —
+   kept as its own block rather than renaming/sharing the teacher-
+   photo-* selectors directly, so nothing here can ever regress
+   TeacherFormDialog.js's own already-correct, explicitly
+   do-not-redesign uploader (this phase's own spec again). Same "empty
+   trigger vs. filled preview+actions" two-state shape, and the same
+   accessibility reasoning for it: a single full-cover <button> when
+   empty, a plain <div> with two sibling <button>s (Replace, Remove)
+   when filled — never a div with role="button" wrapping nested real
+   <button>s. */
+.student-photo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.student-photo-field--disabled {
+  opacity: 0.6;
+}
+
+.student-photo-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.student-photo-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 20px 12px;
+  background: var(--bg3);
+  border: 1px dashed var(--border2);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.student-photo-trigger:hover {
+  border-color: var(--teal);
+  background: rgba(93, 202, 165, 0.06);
+}
+
+.student-photo-trigger:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* Generic fallback icon — Add Student's own empty state, before a
+   name has been typed (StudentPhotoField.js's own header explains
+   why). Edit's empty state shows a real initial-letter avatar instead
+   (.avatar--photo-field above), not this. */
+.student-photo-icon {
+  font-size: 24px;
+  opacity: 0.6;
+}
+
+.student-photo-note {
+  font-family: var(--ff-body);
+  font-size: 12px;
+  color: var(--text3);
+}
+
+.student-photo-preview {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border2);
+  flex: none;
+}
+
+.student-photo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.student-photo-action {
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--text2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.student-photo-action:hover,
+.student-photo-action:focus-visible {
+  background: var(--bg3);
+  border-color: var(--text3);
+}
+
+.student-photo-action--danger {
+  color: var(--red);
+}
+
+.student-photo-action--danger:hover,
+.student-photo-action--danger:focus-visible {
+  background: rgba(226, 67, 74, 0.12);
+  border-color: rgba(226, 67, 74, 0.35);
+}
+
+.student-photo-error {
+  font-family: var(--ff-body);
+  font-size: 12px;
+  color: var(--red);
+  min-height: 14px;
+}
+
+@media (max-width: 520px) {
+  .student-photo-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .student-photo-preview,
+  .avatar--photo-field {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Alumni Manager (pages/admin/AdminAlumniPage.js +
+   components/dashboard/AlumniFormDialog.js) — Alumni + navigation
+   update. Same list-row and photo-field recipes as the Teacher
+   Manager blocks above (.teacher-row-*, .teacher-photo-*), kept as
+   their own alumni-named copy — the precedent StudentPhotoField's
+   own .student-photo-* block already documents — so the three can
+   change independently.
+   ═══════════════════════════════════════════════════════════════ */
+
+.alumni-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alumni-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.alumni-row-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.alumni-row-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.alumni-row-name-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alumni-row-name {
+  font-family: var(--ff-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.alumni-row-inactive-badge {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text3);
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+
+.alumni-row-meta {
+  font-size: 12.5px;
+  color: var(--text2);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .alumni-row {
+    flex-wrap: wrap;
+  }
+
+  .alumni-row-info {
+    min-width: 160px;
+  }
+
+  .alumni-row .admin-action-group {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+.alumni-photo-field--disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.alumni-photo-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  min-height: 120px;
+  background: var(--bg3);
+  border: 1px dashed var(--border2);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.alumni-photo-box--filled {
+  gap: 10px;
+  padding: 14px;
+}
+
+.alumni-photo-trigger {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px 12px;
+  background: none;
+  border: none;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.alumni-photo-trigger:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.alumni-photo-trigger:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+}
+
+.alumni-photo-icon {
+  font-size: 24px;
+  opacity: 0.8;
+}
+
+.alumni-photo-note {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.alumni-photo-preview {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg2);
+}
+
+.alumni-photo-actions {
+  display: flex;
+  gap: 14px;
+}
+
+.alumni-photo-action {
+  font-family: var(--ff-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  background: none;
+  border: none;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--teal);
+}
+
+.alumni-photo-action:hover,
+.alumni-photo-action:focus-visible {
+  background: rgba(93, 202, 165, 0.12);
+}
+
+.alumni-photo-action--danger {
+  color: var(--red);
+}
+
+.alumni-photo-action--danger:hover,
+.alumni-photo-action--danger:focus-visible {
+  background: rgba(226, 67, 74, 0.12);
+}
+
+.alumni-photo-error {
+  min-height: 15px;
+  font-family: var(--ff-body);
+  font-size: 12px;
+  color: var(--red);
+}
+
+@media (max-width: 480px) {
+  .alumni-photo-box {
+    width: 104px;
+    min-height: 104px;
+  }
+
+  .alumni-photo-preview {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   Folder-first Resource Manager + Batch Archive (026)
+   Same tokens and secondary-card language as the existing Resource/
+   Academic Manager controls; these rules only add the new folder row.
+   ───────────────────────────────────────────────────────────────── */
+.resources-browser-subheading {
+  font-family: var(--ff-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text2);
+  margin: 4px 0 -2px;
+}
+
+.resources-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.resources-folder-card {
+  --card-accent: var(--teal);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--ff-body);
+  color: var(--text);
+  transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.resources-folder-card:hover,
+.resources-folder-card:focus-visible {
+  background: var(--bg3);
+  border-color: var(--card-accent);
+  transform: translateY(-2px);
+}
+
+.resources-folder-card-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.resources-folder-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.resources-folder-card-name {
+  font-family: var(--ff-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resources-folder-card-count {
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  color: var(--text3);
+}
+
+.resources-folder-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+}
+
+.resources-folder-breadcrumb-link {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.resources-folder-breadcrumb-link:hover,
+.resources-folder-breadcrumb-link:focus-visible {
+  color: var(--teal);
+  text-decoration: underline;
+}
+
+.resources-folder-breadcrumb-sep { color: var(--text3); }
+.resources-folder-breadcrumb-current { color: var(--text); font-weight: 600; }
+
+.resources-browser-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.resources-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: visible;
+}
+
+.resources-admin-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--surface);
+  padding: 14px 16px;
+}
+
+.resources-admin-row:first-child { border-radius: 14px 14px 0 0; }
+.resources-admin-row:last-child { border-radius: 0 0 14px 14px; }
+
+.resources-admin-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--bg3);
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.resources-admin-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.resources-admin-row-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text);
+  font-family: var(--ff-display);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.resources-admin-row-type {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  color: var(--text3);
+  letter-spacing: 0.04em;
+}
+
+.resources-admin-row-description {
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.45;
+}
+
+.resources-admin-row-meta {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.02em;
+}
+
+.resources-admin-row-menu,
+.resources-admin-row-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  align-self: center;
+}
+
+.resources-admin-row-menu-btn {
+  width: 34px;
+  height: 32px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  letter-spacing: 0.08em;
+}
+
+.resources-admin-row-menu-btn:hover,
+.resources-admin-row-menu-btn:focus-visible {
+  color: var(--text);
+  background: var(--bg3);
+}
+
+.resources-admin-row-menu-panel {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 20;
+  min-width: 150px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+}
+
+.resources-admin-row-menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text2);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resources-admin-row-menu-item:hover,
+.resources-admin-row-menu-item:focus-visible { background: var(--bg3); color: var(--text); }
+.resources-admin-row-menu-item.is-danger:hover,
+.resources-admin-row-menu-item.is-danger:focus-visible { color: var(--red); background: rgba(226,67,74,0.08); }
+
+.admin-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-action-btn:hover,
+.admin-action-btn:focus-visible { background: var(--bg3); color: var(--text); }
+
+@media (max-width: 700px) {
+  .resources-folder-grid { grid-template-columns: 1fr; }
+  .resources-admin-row { padding: 12px; }
+  .resources-admin-row-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+/* Archive partial-read warning: keep the hierarchy usable when an optional
+   fallback source is unavailable. Mandatory archive failures still use the
+   existing empty/error state. */
+.resources-admin-warning {
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--warning, #e8a83e) 35%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warning, #e8a83e) 8%, transparent);
+}
+
+.resources-admin-warning strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.resources-admin-warning p {
+  margin: 0;
+}

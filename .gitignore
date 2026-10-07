@@ -1,0 +1,16 @@
+# Environment / credentials
+.env
+.env.local
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
+
+# Local config overrides
+config/supabase.config.local.js

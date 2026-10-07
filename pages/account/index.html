@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Account · ChE Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@300;400;500&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/reset.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/pages/account.css">
+</head>
+<body>
+<!-- Phase 1 (My Account) — Account has no shared nav of its own yet,
+     the same situation Search/About were already in, so it reuses
+     base.css's generic "back" pill pointed at Home rather than
+     duplicating the same handful of rules under a new class name.
+     See pages/about/index.html for the identical pattern. -->
+<a href="/" class="back-to-vault">
+  <span aria-hidden="true">←</span> Home
+</a>
+<div id="account-app">
+  <div class="account-gate-loading">Checking access…</div>
+</div>
+<script type="module">
+  import { AccountPage } from '/pages/account/AccountPage.js';
+  import { router } from '/services/router.service.js';
+
+  const root = document.getElementById('account-app');
+  const page = new AccountPage();
+  page.mount(root);
+
+  // Same registration every auth-gated / library-app page already
+  // does — see pages/vault/index.html's matching bootstrap script for
+  // the full picture. Account has no client-side-swap sibling
+  // (no shared rootId with another route), so this only wires up
+  // Back/Forward + the shared nav-progress/notification chrome; every
+  // navigation away from here is still a real page load.
+  router.setActivePage(page, root);
+  router.init();
+
+  window.addEventListener('beforeunload', () => page.unmount(root));
+</script>
+</body>
+</html>

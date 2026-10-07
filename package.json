@@ -1,0 +1,22 @@
+{
+  "name": "che-vault",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ChE Vault - student academic resource platform for Chemical Engineering, RUET.",
+  "type": "module",
+  "scripts": {
+    "generate:env": "node scripts/generate-supabase-local-config.mjs",
+    "prestart": "npm run generate:env",
+    "prestart:python": "npm run generate:env",
+    "start": "npx serve . -l 5500",
+    "start:python": "python3 -m http.server 5500",
+    "test:folder-counts": "node scripts/test/folder_counts.test.mjs",
+    "test:archive-navigation": "node scripts/test/archive_navigation.test.mjs",
+    "test:all": "npm run test:folder-counts && npm run test:archive-navigation && npm run test:vault-navigation && npm run test:resource-archive",
+    "test:vault-navigation": "node scripts/test/vault_navigation.test.mjs",
+    "test:resource-archive": "node scripts/test/resource_archive_architecture.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

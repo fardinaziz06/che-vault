@@ -1,0 +1,805 @@
+/**
+ * styles/pages/students.css
+ * ─────────────────────────────────────────────────────────────────
+ * Public Student Directory (Sprint 2 Phase 2, `/students`). Same
+ * token language (styles/tokens.css), spacing scale, and 1024px/640px
+ * responsive breakpoints as styles/pages/vault.css, so this page
+ * reads as a native part of ChE Vault rather than a bolted-on one —
+ * per this sprint's own "maintain the current design language" note.
+ *
+ * .sr-only, the skeleton-shimmer treatment, and .empty-state* below
+ * are deliberate, self-contained duplicates of rules that already
+ * exist in styles/pages/vault.css (backing ResourceToolbar's search
+ * label and ResourceCard's/EmptyState's own skeleton and empty-state
+ * treatment respectively) rather than imports from a shared
+ * stylesheet — same "kept local here … so this phase's footprint
+ * stays limited to what it touches" reasoning vault.css's own
+ * .sr-only rule already documents in its own comment, applied
+ * consistently to this phase's new file instead of editing
+ * vault.css/vault/index.html to extract a shared stylesheet neither
+ * currently has. Values are intentionally identical to their
+ * vault.css counterparts so the two pages still look like one
+ * product.
+ *
+ * .avatar (backing components/common/Avatar.js, this page's first
+ * caller) lives here for the same reason: a real second consumer
+ * outside Students would be the trigger to promote it to a shared
+ * stylesheet, not a hypothetical one. Same circle/fill/ring/initial
+ * treatment as .account-avatar in styles/pages/account.css, just a
+ * touch larger (64px vs 56px) since it's each card's focal point
+ * rather than a compact header glyph.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
+/* ─── Accessibility utility (duplicated from vault.css — see header) ─── */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── Pre-mount loading gate (shown until StudentsPage.js's own
+   mount() replaces it — same pattern as .vault-gate-loading /
+   .account-gate-loading) ─────────────────────────────────────── */
+
+.students-gate-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--text3);
+  font-family: var(--ff-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Page shell ─────────────────────────────────────────────── */
+
+.students-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 32px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.students-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.students-home-link {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.students-home-link:hover,
+.students-home-link:focus-visible {
+  color: var(--teal);
+}
+
+.students-eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.students-header h1 {
+  font-size: 32px;
+  color: var(--text);
+}
+
+.students-subtitle {
+  font-size: 15px;
+  color: var(--text2);
+  max-width: 560px;
+}
+
+.students-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── Toolbar: search + batch filter ─────────────────────────────
+   Same visual language as .vault-toolbar, but .student-filters is a
+   wrapping flex row (not a 4-column grid) — this toolbar only ever
+   holds the one Batch field this sprint asks for, so an even grid
+   built for four fields would leave three empty tracks. */
+
+.student-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.student-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.student-search-icon {
+  position: absolute;
+  left: 16px;
+  font-size: 15px;
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.student-search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 13px 44px;
+  font-family: var(--ff-body);
+  font-size: 14.5px;
+  color: var(--text);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.student-search-input::placeholder {
+  color: var(--text3);
+}
+
+.student-search-input:hover {
+  background: var(--bg3);
+}
+
+.student-search-input:focus-visible {
+  border-color: var(--teal);
+  background: var(--bg3);
+}
+
+.student-search-clear {
+  position: absolute;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.student-search-clear:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+.student-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.student-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+  max-width: 260px;
+}
+
+.student-filter-field label {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.student-filter-select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.student-filter-select:hover {
+  background: var(--surface);
+}
+
+.student-filter-select:focus-visible {
+  border-color: var(--teal);
+}
+
+/* ─── Profile request status panel (pre-launch fix #3b) ─────────
+   The panel shown above the toolbar for a signed-in visitor with no
+   approved profile — "Create Your Student Profile", or their pending/
+   declined request's status — has NO rules here on purpose. It is
+   components/students/ProfileRequestStatus.js, which is styled inline
+   because it renders on both this page and pages/account/ (two pages,
+   two different stylesheets — see that component's own header). The
+   .claim-status-banner rules that used to live here are gone with the
+   markup they styled. ──────────────────────────────────────────── */
+
+/* ─── Status line ────────────────────────────────────────────── */
+
+.students-status {
+  font-family: var(--ff-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--text3);
+}
+
+/* ─── Student grid + cards ────────────────────────────────────── */
+
+.students-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.student-card {
+  --card-accent: var(--teal);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--card-accent);
+  border-radius: 14px;
+  padding: 20px;
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.student-card:hover {
+  background: var(--bg3);
+  transform: translateY(-2px);
+}
+
+/* FEATURE 3 (Larger Student Profile Popout): only the interactive
+   variant (StudentCard.js only sets role="button" when a caller wires
+   up onOpenProfile — see that file's header) gets a pointer cursor and
+   a slightly stronger, accent-tinted glow layered on top of the
+   .student-card:hover lift every card already had. The plain,
+   non-interactive card (no onOpenProfile — e.g. any future caller
+   that doesn't want a modal) is completely unchanged. Keyboard focus
+   needs no rule here — base.css's global :focus-visible already rings
+   any focused element, including this non-<button> one now that it's
+   tabbable. */
+.student-card[role='button'] {
+  cursor: pointer;
+}
+
+.student-card[role='button']:hover {
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5),
+    0 0 16px -6px color-mix(in srgb, var(--card-accent) 45%, transparent);
+}
+
+.student-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.student-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.student-card-name {
+  font-family: var(--ff-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.student-card-nickname {
+  font-size: 12.5px;
+  color: var(--text2);
+  overflow-wrap: anywhere;
+}
+
+.student-card-bio {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.student-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-card-badge {
+  font-family: var(--ff-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  white-space: nowrap;
+}
+
+.student-card-badge--batch {
+  color: var(--card-accent);
+  border-color: var(--card-accent);
+  background: color-mix(in srgb, var(--card-accent) 14%, transparent);
+}
+
+/* ─── Claimed badge + Claim action (Sprint 2 Phase 4 — Student
+   Profile Claiming). --blue for "claimed by someone else" (same
+   accent .student-card-facebook:hover already uses), --teal for
+   "claimed by you" (this card's own --card-accent / the avatar
+   initial's color) — one color swap, no new tokens. ────────────── */
+
+.student-card-badge--claimed {
+  color: var(--blue);
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+}
+
+.student-card-badge--claimed-you {
+  color: var(--teal);
+  border-color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
+}
+
+.student-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.student-card-facebook {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text2);
+  font-family: var(--ff-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.student-card-facebook::before {
+  content: '📘';
+  font-size: 13px;
+}
+
+.student-card-facebook:hover,
+.student-card-facebook:focus-visible {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: rgba(55, 138, 222, 0.1);
+}
+
+/* ─── Footer row (Sprint 2 Phase 4). Purely additive over
+   .student-card-footer above, which is untouched. The Claim button
+   that shared this row through pre-launch fix #3 is gone (#3b — see
+   components/students/StudentCard.js's own header), taking
+   .student-card-claim-btn's rules with it; the wrapper stays because
+   it is what lays the footer out today and removing it would be a
+   visual change this phase has no reason to make. ───────────────── */
+
+.student-card-footer-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ─── Avatar (components/common/Avatar.js — see this file's header) ─── */
+
+.avatar {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--teal);
+  font-family: var(--ff-display);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ─── Skeleton loading state (same shimmer recipe as vault.css's
+   .vault-skeleton-block — see this file's header) ───────────────── */
+
+.student-card--skeleton {
+  --card-accent: var(--border2);
+  cursor: default;
+}
+
+.student-card--skeleton:hover {
+  background: var(--surface);
+  transform: none;
+}
+
+.student-skeleton-block {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--border2) 37%, var(--bg3) 63%);
+  background-size: 400px 100%;
+  animation: student-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.student-skeleton-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.student-skeleton-line {
+  height: 11px;
+  border-radius: 4px;
+}
+
+.student-skeleton-line--name {
+  width: 70%;
+  height: 14px;
+}
+
+.student-skeleton-line--nickname {
+  width: 40%;
+}
+
+.student-skeleton-line--bio {
+  width: 100%;
+}
+
+.student-skeleton-line--bio-short {
+  width: 60%;
+}
+
+.student-skeleton-pill {
+  width: 64px;
+  height: 18px;
+  border-radius: 999px;
+}
+
+@keyframes student-skeleton-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+/* ─── Empty state (duplicated from vault.css — see this file's
+   header for why). grid-column spans the full grid width so it sits
+   cleanly inside .students-grid without needing a wrapper element,
+   same as vault.css's own copy inside .vault-resource-grid. ───────── */
+
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 1px dashed var(--border2);
+  border-radius: 16px;
+  padding: 40px 24px;
+  background: var(--surface);
+}
+
+.empty-state-icon {
+  font-size: 30px;
+}
+
+.empty-state-title {
+  font-family: var(--ff-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-state-message {
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 360px;
+}
+
+.empty-state-action {
+  margin-top: 8px;
+  background: rgba(93, 202, 165, 0.12);
+  border: 1px solid rgba(93, 202, 165, 0.35);
+  color: var(--teal);
+  font-family: var(--ff-body);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.empty-state-action:hover {
+  background: rgba(93, 202, 165, 0.2);
+  border-color: rgba(93, 202, 165, 0.5);
+}
+
+/* ─── FEATURE 3 (Larger Student Profile Popout) ──────────────────────
+   components/students/StudentProfileModal.js. Same overlay/backdrop
+   recipe as UploadResourceDialog.js's dialogs (styles/pages/admin.css)
+   and MemoryViewOverlay.js (styles/pages/gallery.css) — a dimmed,
+   blurred full-viewport backdrop behind a centered card — rebuilt here
+   as real CSS classes (rather than that file's inline-JS-style
+   pattern) because this modal is specific to this page, the same way
+   this page's own .avatar already lives here rather than in a shared
+   stylesheet (see this file's header). A CSS transition drives the
+   open animation; base.css's global prefers-reduced-motion rule
+   already collapses it to instant for anyone who's asked for that, so
+   no extra rule is needed here for it. */
+
+.student-profile-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 10, 16, 0.72);
+  backdrop-filter: blur(4px);
+  animation: student-profile-modal-fade-in 0.18s ease;
+}
+
+@keyframes student-profile-modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.student-profile-modal {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 18px;
+  padding: 40px 32px 32px;
+  text-align: center;
+  animation: student-profile-modal-scale-in 0.18s ease;
+}
+
+@keyframes student-profile-modal-scale-in {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.student-profile-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.student-profile-modal-close:hover,
+.student-profile-modal-close:focus-visible {
+  background: var(--border2);
+  color: var(--text);
+}
+
+.student-profile-modal-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Overrides just the size/type on top of the shared .avatar rule
+   above (same base class — see createAvatar() — higher in source
+   order here, so it wins at equal specificity): 64px -> 120px, with
+   the initial-letter fallback scaled to match. */
+.student-profile-modal-avatar {
+  width: 120px;
+  height: 120px;
+  font-size: 44px;
+  border-width: 2px;
+}
+
+.student-profile-modal-name {
+  font-family: var(--ff-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.student-profile-modal-nickname {
+  margin: -6px 0 0;
+  color: var(--text2);
+  font-style: italic;
+  font-size: 14.5px;
+}
+
+.student-profile-modal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Same recipe as .student-card-badge/--batch/--claimed/--claimed-you
+   above (see those rules), just its own class so this file's two
+   "badge" contexts stay independently editable. */
+.student-profile-modal-badge {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  white-space: nowrap;
+}
+
+.student-profile-modal-badge--batch {
+  color: var(--teal);
+  border-color: rgba(93, 202, 165, 0.4);
+  background: rgba(93, 202, 165, 0.1);
+}
+
+.student-profile-modal-badge--claimed {
+  color: var(--blue);
+  border-color: rgba(55, 138, 222, 0.4);
+  background: rgba(55, 138, 222, 0.1);
+}
+
+.student-profile-modal-badge--claimed-you {
+  color: var(--purple);
+  border-color: rgba(155, 140, 240, 0.4);
+  background: rgba(155, 140, 240, 0.1);
+}
+
+.student-profile-modal-bio {
+  margin: 4px 0 0;
+  color: var(--text2);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+  align-self: stretch;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.student-profile-modal-facebook {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  margin-top: 4px;
+  padding: 10px 18px;
+  border-radius: 9px;
+  border: 1px solid rgba(55, 138, 222, 0.35);
+  background: rgba(55, 138, 222, 0.1);
+  color: var(--blue);
+  font-family: var(--ff-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.student-profile-modal-facebook:hover,
+.student-profile-modal-facebook:focus-visible {
+  background: rgba(55, 138, 222, 0.2);
+  border-color: rgba(55, 138, 222, 0.5);
+}
+
+/* ─── Responsive — same 1024px / 640px breakpoints as
+   styles/pages/vault.css / admin.css ─────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .students-page {
+    padding: 40px 24px 72px;
+  }
+}
+
+@media (max-width: 640px) {
+  .students-page {
+    padding: 32px 16px 64px;
+    gap: 20px;
+  }
+
+  .students-header h1 {
+    font-size: 26px;
+  }
+
+  .student-filter-field {
+    max-width: none;
+  }
+
+  .students-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .empty-state {
+    min-height: 180px;
+    padding: 28px 16px;
+  }
+
+  /* FEATURE 3: a little less padding and a smaller photo so the modal
+     comfortably fits a small phone screen without needing its own
+     breakpoint. */
+  .student-profile-modal-overlay {
+    padding: 12px;
+  }
+
+  .student-profile-modal {
+    padding: 36px 20px 24px;
+  }
+
+  .student-profile-modal-avatar {
+    width: 96px;
+    height: 96px;
+    font-size: 36px;
+  }
+}
