@@ -199,6 +199,21 @@ await archiveRunner.test('the Vault Archive pages carry no search wording', () =
   assert.doesNotMatch(source.slice(start, end), /search/i);
 });
 
+await archiveRunner.test('the Archive hub shows just the "Archive" heading — no "Browse historical resources by Batch." line', async () => {
+  const source = readSource(new URL('../../pages/vault/VaultPage.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /Browse historical resources/);
+  await inArchive(async (v, h) => {
+    await v.clickCard('Archive');
+    const header = h.root.querySelector('.resources-hub > .resources-hub-header');
+    assert.ok(header, 'Archive hub header');
+    assert.equal(header.querySelector('h2').textContent, 'Archive');
+    assert.equal(header.querySelectorAll('p').length, 0, 'no helper paragraph beside the heading');
+    assert.ok(!h.root.textContent.includes('Browse historical resources'));
+    assert.deepEqual(v.cards(), ['Batch 2019', 'Batch 2020'], 'batch cards are unchanged');
+    assert.deepEqual(v.visibleNav(), ['Back to Resources']);
+  });
+});
+
 archiveRunner.finish();
 
 if (!process.exitCode) console.log('vault_navigation.test.mjs: PASS');

@@ -639,7 +639,7 @@ export class VaultPage extends BasePage {
         archiveBack.appendChild(createElement('span', { text: 'Back to Resources' }));
         archiveBack.addEventListener('click', () => go({ ...NAV_DEFAULTS }));
         section.appendChild(archiveBack);
-        section.appendChild(createElement('div', { classNames: ['resources-hub-header'] }, [createElement('h2', { text: 'Archive' }), createElement('p', { text: 'Browse historical resources by Batch.' })]));
+        section.appendChild(createElement('div', { classNames: ['resources-hub-header'] }, [createElement('h2', { text: 'Archive' })]));
         const grid = createElement('div', { classNames: ['resources-category-grid'] });
         batches.forEach((batch) => {
           grid.appendChild(createFolderCard({ name: batch.name, icon: '🗄️', count: 0, countLabel: 'Historical snapshot', accent: 'text3', onClick: () => go(createArchiveBatchRootState(batch.id)) }));

@@ -499,3 +499,9 @@ This entry remains **Unreleased** until the user reviews and commits the working
 - **Tests.** New `scripts/test/search_navigation.test.mjs` (16 checks) and `scripts/test/support/appHarness.mjs` (fake DOM + project mirror; never copies `.env` or the local Supabase config). `vault_navigation` gained 8 Archive behaviour checks, `resource_archive_architecture` gained 8 (student count, Management Center, Search Archive). Two stale source-text assertions were updated for the new wiring. Against the pre-fix code the new tests fail (14/16 Search, 4/8 Vault, 7/8 architecture); a jsdom cross-check of the fixed code agrees.
 - **Verification.** `npm run test:all` PASS (5 suites); JavaScript syntax check 139 JS/MJS files / 0 failures; `git diff --check` PASS. Live Supabase state remains unverified from this source-only environment.
 - **Documentation:** README.md, this file, `ChE-Vault-Final-Architecture-Recheck-2026-10-08.md` and the services barrel doc comment updated.
+
+## 2026-10-08 — Vault Archive hub: helper line removed
+
+- Removed the “Browse historical resources by Batch.” line that sat opposite the *Archive* heading on the Vault Archive hub (`pages/vault/VaultPage.js`). Nothing else on that screen changed: the rendered Archive hub differs from the previous build only by that one paragraph.
+- Added a regression check to `scripts/test/vault_navigation.test.mjs` (now 9 Archive behaviour checks): the source no longer contains the line, the hub header holds only the heading, and the batch cards and Back to Resources button are unchanged.
+- Documentation updated: README.md, this file and `ChE-Vault-Final-Architecture-Recheck-2026-10-08.md`.

@@ -41,6 +41,7 @@ The resource/archive implementation was rechecked against the requested behavior
 - **Vault Search button:** verified through the real router (Vault → Search → Dashboard) with no hard-navigation fallback, including when Search fails during the swap.
 - **Archive navigation:** **Back to Resources | Back to Archive | Previous**; Back to Archive always returns to the current batch; Previous now also appears at the Archive category level and climbs one level at a time up to the batch.
 - **Management Center Archive:** removed the “search archived resources without walking the batch hierarchy” explainer; the Search Archive button always ends in results, “no results” or a visible failure message.
+- **Vault Archive hub:** removed the “Browse historical resources by Batch.” line beside the *Archive* heading; heading, batch cards and Back to Resources are unchanged.
 
 ### Homepage counts and search
 

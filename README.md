@@ -354,6 +354,7 @@ See `ChE-Vault-Final-Architecture-Recheck-2026-10-08.md` for the full audit, def
 - **Archive → Lab reset.** Every Archive transition is built from `createArchiveBatchRootState()` / `createArchiveCategoryEntryState()` (`pages/vault/VaultPage.js`), which always start from the navigation defaults. `Archive → Batch → Lab → Lab Notes → Folder → Back to Archive → Lab` therefore lands on Lab Notes / Quiz Notes / Lab Reports with no inherited section, year, semester or folder.
 - **Authoritative student count.** `getStudentCount()` (`services/students.service.js`, exported through the services barrel) is the single source for the homepage **Students** stat and the Management Center **Total Students** card. On failure the homepage shows “—” (never 0) and the Management Center falls back to the rows it already loaded.
 - **Management Center Archive.** Removed the “Search archived resources without walking the batch hierarchy” line under *Archive Batches*. The Search Archive box and button are unchanged; the button now always ends in results, “no results” or a visible *Archive search failed.* message, and is disabled while a search is running.
+- **Vault Archive.** Removed the “Browse historical resources by Batch.” line beside the *Archive* heading. The heading, the batch cards and the Back to Resources button are unchanged.
 
 ### Running the tests
 
