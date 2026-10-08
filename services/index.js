@@ -77,7 +77,7 @@
  *                  getVaultStats() never had and an anonymous visitor
  *                  no longer has either)
  *   user        -> getCurrentUserProfile, updateCurrentUserProfile, setUserRole, ...
- *   students    -> getBatches, getStudents,
+ *   students    -> getBatches, getStudents, getStudentCount,
  *                  createStudent, updateStudent, deleteStudent,
  *                  createBatch, updateBatch, deleteBatch,
  *                  updateMyStudentAvatar, getMyClaimedStudent, adminRemoveClaim,

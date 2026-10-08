@@ -42,6 +42,17 @@
  * Vault semester deep-links use `?semester=<semester-id>`. The same value
  * now appears in the visible Semester filter, so deep-linked navigation and
  * manual Search filtering share one state field.
+ *
+ * Failure handling (blank-screen fix, 2026-10-08): mount() attaches the
+ * page shell — header, hub navigation and a "Loading search…" status
+ * line — before its first await, then runs everything else inside one
+ * try/catch. A rejection from auth, the membership check, the filter
+ * metadata or the resource fetch (or a `success: false` result for any
+ * of them) ends in a visible "Search could not be loaded." state with a
+ * Reload Search button — never in an empty `library-app`. The saved-
+ * filter restore is null-safe (see restoreSearchState()): getFilterState()
+ * returns null on a fresh session, and dereferencing that null was the
+ * original blank screen.
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -52,7 +63,7 @@ import {
   getCurrentUser, getMyClaimedStudent, permissions,
 } from '../../services/index.js';
 import { ARCHIVE_VIRTUAL_CATEGORY } from '../../models/resource.model.js';
-import { createResourceToolbar } from '../../components/vault/ResourceToolbar.js';
+import { createResourceToolbar, SORT_VALUES } from '../../components/vault/ResourceToolbar.js';
 import { createResourceCard, createResourceCardSkeleton } from '../../components/vault/ResourceCard.js';
 import { createResourceAccessGate } from '../../components/vault/ResourceAccessGate.js';
 import { createEmptyState } from '../../components/common/EmptyState.js';
@@ -119,7 +130,7 @@ function createSearchHubNav() {
  * ARCHIVE_SENTINEL matching is_archive instead of category_slug).
  */
 function filterAndSortResources(resources, state, folderCatalog = []) {
-  const query = state.search.trim().toLowerCase();
+  const query = String(state.search ?? '').trim().toLowerCase();
   const folderById = new Map(folderCatalog.map((folder) => [folder.id, folder]));
 
   function getFolderScope(folderId) {
@@ -171,7 +182,7 @@ function filterAndSortResources(resources, state, folderCatalog = []) {
       case 'oldest':
         return new Date(a.upload_date) - new Date(b.upload_date);
       case 'az':
-        return a.title.localeCompare(b.title);
+        return String(a.title ?? '').localeCompare(String(b.title ?? ''));
       case 'newest':
       default:
         return new Date(b.upload_date) - new Date(a.upload_date);
@@ -179,87 +190,195 @@ function filterAndSortResources(resources, state, folderCatalog = []) {
   });
 }
 
+/** Copy for the load-failure state (rendered through the shared EmptyState card). */
+const LOAD_ERROR = Object.freeze({
+  icon: '⚠️',
+  title: 'Search could not be loaded.',
+  message: 'Something went wrong while loading Search. Check your connection, then reload the page.',
+  actionLabel: 'Reload Search',
+});
+
+/**
+ * Restores the remembered Search filters without ever throwing.
+ *
+ * `getFilterState('search')` returns `null` for a fresh session (nothing
+ * saved yet) and for unreadable/corrupt storage; reading `.search` off that
+ * null used to abort mount() after the page was cleared and before anything
+ * was drawn — the blank screen. Anything that is not a plain object of the
+ * expected string fields falls back to the defaults.
+ *
+ * @param {unknown} saved - value returned by getFilterState('search')
+ * @param {string} [urlSearch] - window.location.search (carries ?semester=)
+ * @returns {{search:string, category:string, folder:string, semester:string, sort:string}}
+ */
+export function restoreSearchState(saved, urlSearch = '') {
+  const source = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  const text = (value) => (typeof value === 'string' ? value : '');
+  const next = {
+    ...DEFAULT_STATE,
+    search: text(source.search),
+    category: text(source.category),
+    folder: text(source.folder),
+    semester: text(source.semester),
+    sort: SORT_VALUES.includes(source.sort) ? source.sort : DEFAULT_STATE.sort,
+  };
+  let semesterQuery = '';
+  try {
+    semesterQuery = new URLSearchParams(urlSearch).get('semester') || '';
+  } catch {
+    semesterQuery = ''; // malformed query string — ignore the deep link
+  }
+  if (semesterQuery) next.semester = semesterQuery;
+  return next;
+}
+
+/**
+ * The part of the page that needs no data: header, hub navigation and a
+ * status line. Built and attached before any network call so it can never
+ * be lost to a Supabase/auth/metadata/resource failure.
+ */
+function createSearchShell() {
+  const page = createElement('div', { classNames: ['vault-page'] });
+
+  const header = createElement('header', { classNames: ['vault-header'] });
+  header.appendChild(createElement('a', {
+    classNames: ['vault-home-link'],
+    attrs: { href: '/', 'aria-label': 'ChE Vault home' },
+  }, [
+    createElement('span', { attrs: { 'aria-hidden': 'true' }, text: '←' }),
+    createElement('span', { text: 'Home' }),
+  ]));
+  header.appendChild(createElement('p', { classNames: ['vault-eyebrow'], text: 'RUET · Chemical Engineering' }));
+  header.appendChild(createElement('h1', { text: 'Search' }));
+  header.appendChild(createElement('p', {
+    classNames: ['vault-subtitle'],
+    text: 'Find lecture notes, textbooks, past papers, and more from across the Vault.',
+  }));
+
+  const headerRow = createElement('div', { classNames: ['vault-header-row'] }, [header, createSearchHubNav()]);
+  page.appendChild(headerRow);
+
+  // Status line — also the aria-live announcer for loading/result counts.
+  const statusEl = createElement('p', {
+    classNames: ['vault-status'],
+    attrs: { 'aria-live': 'polite' },
+    text: 'Loading search…',
+  });
+  page.appendChild(statusEl);
+
+  return { page, headerRow, statusEl };
+}
+
+/** A full reload also recovers from a CDN/module import the browser has cached as failed. */
+function reloadSearch() {
+  window.location.reload();
+}
+
+/**
+ * Replaces everything below the header with the load-failure state. Uses
+ * the same grid + EmptyState markup as "No matching resources found." so
+ * it inherits the existing styling. Cannot itself leave the page blank:
+ * if the component path throws, plain elements are used instead.
+ */
+function renderSearchLoadError({ page, headerRow }) {
+  try {
+    Array.from(page.childNodes).forEach((node) => {
+      if (node !== headerRow) page.removeChild(node);
+    });
+    const panel = createElement('div', {
+      classNames: ['vault-resource-grid'],
+      attrs: { role: 'alert', 'aria-label': 'Search status' },
+    });
+    panel.appendChild(createEmptyState({ ...LOAD_ERROR, onAction: reloadSearch }));
+    page.appendChild(panel);
+  } catch (renderError) {
+    logger.error('[SearchPage] Could not render the load-error state:', renderError);
+    const message = document.createElement('p');
+    message.textContent = LOAD_ERROR.title;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = LOAD_ERROR.actionLabel;
+    button.addEventListener('click', reloadSearch);
+    page.appendChild(message);
+    page.appendChild(button);
+  }
+}
+
 export class SearchPage extends BasePage {
   constructor() {
     super({ title: 'Search' });
   }
 
+  /**
+   * Never rejects. The shell is attached synchronously (before the first
+   * await); everything that can fail runs inside one boundary that ends in
+   * the visible "Search could not be loaded." state.
+   */
   async mount(container) {
     removeChildren(container);
 
+    const shell = createSearchShell();
+    container.appendChild(shell.page);
+
+    try {
+      await this._load(shell);
+    } catch (error) {
+      logger.error('[SearchPage] Search could not be loaded:', error);
+      renderSearchLoadError(shell);
+    }
+  }
+
+  /** Auth gate, filter metadata, resources and the interactive toolbar/grid. Throws on any load failure. */
+  async _load({ page, statusEl }) {
     let allResources = [];
-    const savedState = getFilterState('search');
-    let state = {
-      ...DEFAULT_STATE,
-      search: savedState.search || '',
-      category: savedState.category || '',
-      folder: savedState.folder || '',
-      semester: savedState.semester || '',
-      sort: savedState.sort || 'newest',
-    };
-    const semesterQuery = new URLSearchParams(window.location.search).get('semester') || '';
-    if (semesterQuery) state.semester = semesterQuery;
+    let state = restoreSearchState(getFilterState('search'), window.location.search);
 
     function persistState() {
       saveFilterState('search', state);
     }
 
-    const page = createElement('div', { classNames: ['vault-page'] });
-
-    // ── Header ──
-    const header = createElement('header', { classNames: ['vault-header'] });
-    header.appendChild(createElement('a', {
-      classNames: ['vault-home-link'],
-      attrs: { href: '/', 'aria-label': 'ChE Vault home' },
-    }, [
-      createElement('span', { attrs: { 'aria-hidden': 'true' }, text: '←' }),
-      createElement('span', { text: 'Home' }),
-    ]));
-    header.appendChild(createElement('p', { classNames: ['vault-eyebrow'], text: 'RUET · Chemical Engineering' }));
-    header.appendChild(createElement('h1', { text: 'Search' }));
-    header.appendChild(createElement('p', {
-      classNames: ['vault-subtitle'],
-      text: 'Find lecture notes, textbooks, past papers, and more from across the Vault.',
-    }));
-
-    const hubNav = createSearchHubNav();
-    const headerRow = createElement('div', { classNames: ['vault-header-row'] }, [header, hubNav]);
-    page.appendChild(headerRow);
-
-    container.appendChild(page);
-
     // ── Membership gate (019_academic_resources_members_only.sql) ──
     // Academic resources are members-only: a claimed student or an
-    // Admin/Super Admin. Checked here, before the categories fetch
-    // the toolbar needs, so an unauthorized visitor never triggers
-    // that or the resources fetch below — see
-    // pages/vault/VaultPage.js's own mount() for the identical check
-    // (this page is gated by the exact same rule) and
-    // components/vault/ResourceAccessGate.js for why the two pages
-    // share one gate component.
+    // Admin/Super Admin. Checked before the metadata fetch the toolbar
+    // needs, so an unauthorized visitor never triggers that or the
+    // resources fetch below — pages/vault/VaultPage.js's mount() applies
+    // the identical rule, and components/vault/ResourceAccessGate.js is
+    // the one gate component both pages share. A *failed* membership
+    // check is an error, not "not a member": it must not tell a real
+    // member to create a profile.
     const user = await getCurrentUser();
     let authorized = permissions.isAdmin(user);
     if (!authorized && user) {
       const claimedResult = await getMyClaimedStudent();
-      authorized = claimedResult.success && Boolean(claimedResult.data);
+      if (!claimedResult?.success) {
+        throw new Error(`Membership check failed: ${claimedResult?.error || 'unknown error'}`);
+      }
+      authorized = Boolean(claimedResult.data);
     }
     if (!authorized) {
+      page.removeChild(statusEl);
       page.appendChild(createResourceAccessGate({ signedIn: Boolean(user) }));
       return;
     }
 
-    // ── Toolbar (search + filters + sort) ──
+    // ── Filter metadata (categories, folders, academic structure) ──
     const [categoriesResult, folderCatalogResult, structureResult] = await Promise.all([
       getCategories(),
       getFolderCatalog(),
       getFullAcademicStructure(),
     ]);
-    if (!categoriesResult.success) {
-      logger.warn('[SearchPage] Failed to load categories:', categoriesResult.error);
+    const failedMetadata = [
+      ['categories', categoriesResult],
+      ['folders', folderCatalogResult],
+      ['academic structure', structureResult],
+    ].filter(([, result]) => !result?.success);
+    if (failedMetadata.length) {
+      const detail = failedMetadata.map(([name, result]) => `${name}: ${result?.error || 'unknown error'}`).join('; ');
+      throw new Error(`Search filters could not be loaded (${detail})`);
     }
-    const categories = categoriesResult.success ? categoriesResult.data ?? [] : [];
-    const folderCatalog = folderCatalogResult.success ? folderCatalogResult.data ?? [] : [];
-    const academicStructure = structureResult.success ? structureResult.data ?? [] : [];
+    const categories = categoriesResult.data ?? [];
+    const folderCatalog = folderCatalogResult.data ?? [];
+    const academicStructure = structureResult.data ?? [];
     const categoriesBySlug = new Map(categories.map((category) => [category.slug, category]));
     const folderById = new Map(folderCatalog.map((folder) => [folder.id, folder]));
     const yearById = new Map(academicStructure.map((year) => [year.id, year]));
@@ -305,6 +424,7 @@ export class SearchPage extends BasePage {
       { value: ARCHIVE_VIRTUAL_CATEGORY.slug, label: ARCHIVE_VIRTUAL_CATEGORY.name },
     ];
 
+    // ── Toolbar (search + filters + sort) — inserted above the status line ──
     const toolbar = createResourceToolbar({
       categoryOptions,
       onChange: (nextState) => {
@@ -320,15 +440,8 @@ export class SearchPage extends BasePage {
         renderGrid();
       },
     });
-    page.appendChild(toolbar.el);
-
-    // ── Status line — also the aria-live announcer for loading/result counts ──
-    const statusEl = createElement('p', {
-      classNames: ['vault-status'],
-      attrs: { 'aria-live': 'polite' },
-      text: 'Loading resources…',
-    });
-    page.appendChild(statusEl);
+    page.insertBefore(toolbar.el, statusEl);
+    statusEl.textContent = 'Loading resources…';
 
     // ── Results grid ──
     const gridEl = createElement('div', {
@@ -336,8 +449,6 @@ export class SearchPage extends BasePage {
       attrs: { 'aria-label': 'Study resources', 'aria-busy': 'true' },
     });
     page.appendChild(gridEl);
-    // page is already attached (container.appendChild(page) above, right
-    // after the header — see the membership gate comment there for why).
 
     function handleResetFilters() {
       state = { ...DEFAULT_STATE };
@@ -361,7 +472,14 @@ export class SearchPage extends BasePage {
           onAction: handleResetFilters,
         }));
       } else {
-        visible.forEach((resource) => gridEl.appendChild(createResourceCard(resource)));
+        visible.forEach((resource) => {
+          try {
+            gridEl.appendChild(createResourceCard(resource));
+          } catch (cardError) {
+            // One malformed row must not take the whole grid down.
+            logger.warn('[SearchPage] Skipped a resource that could not be rendered:', resource?.id, cardError);
+          }
+        });
       }
 
       const total = allResources.length;
@@ -375,21 +493,23 @@ export class SearchPage extends BasePage {
 
     // ── Fetch — every active resource, archived included (see this file's header) ──
     const result = await getResources({ activeOnly: true });
-    if (!result.success) {
-      logger.warn('[SearchPage] Failed to load resources:', result.error);
+    if (!result?.success) {
+      throw new Error(`Resources could not be loaded: ${result?.error || 'unknown error'}`);
     }
-    // publicUrl resolves to a short-lived signed URL now that the
-    // 'resources' bucket is private (019_academic_resources_members_only.sql)
-    // — see pages/vault/VaultPage.js#withPublicUrl() for the identical
-    // change there. This code only runs once the membership gate
-    // above has already confirmed the viewer is authorized, so the
-    // signed URL always succeeds.
-    allResources = await Promise.all(
-      (result.success ? result.data : []).map(async (resource) => ({
-        ...resource,
-        publicUrl: await getResourceFileUrl(resource.storage_path),
-      }))
-    );
+    // publicUrl resolves to a short-lived signed URL (the 'resources' bucket
+    // is private — 019_academic_resources_members_only.sql). Signed per
+    // resource so one failed signature leaves that card without a link
+    // instead of failing the whole page.
+    const rows = Array.isArray(result.data) ? result.data : [];
+    allResources = await Promise.all(rows.map(async (resource) => {
+      let publicUrl = null;
+      try {
+        publicUrl = await getResourceFileUrl(resource.storage_path);
+      } catch (urlError) {
+        logger.warn('[SearchPage] Could not sign a file URL; showing the resource without a link:', resource?.id, urlError);
+      }
+      return { ...resource, publicUrl };
+    }));
     gridEl.removeAttribute('aria-busy');
 
     // Folder options are category-scoped, while semester options come from

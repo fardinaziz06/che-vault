@@ -14,7 +14,7 @@ The resource/archive implementation was rechecked against the requested behavior
 - Active location is `Category → Academic Year → Semester → optional Folder → Resources`.
 - A resource may be uploaded directly into a Year/Semester without creating a custom folder.
 - Lab keeps its three fixed system sections while allowing user-created nested folders underneath them.
-- Re-entering a category resets the nested navigation state appropriately.
+- Re-entering a category resets the nested navigation state appropriately. In the Archive this is explicit: every transition is built from `createArchiveBatchRootState()` / `createArchiveCategoryEntryState()`, so `Archive → Batch → Lab → Lab Notes → Folder → Back to Archive → Lab` always starts at Lab Notes / Quiz Notes / Lab Reports.
 
 ### Archive
 
@@ -35,10 +35,17 @@ The resource/archive implementation was rechecked against the requested behavior
 - Replaced the raw native file input shown in the Archive upload dialog with a styled drag-and-drop zone. This removes the browser-dependent white file-input rectangle/glitch and gives click, keyboard, drag-over, and drop the same visual treatment.
 - Updated regression tests so the redundant Vault Archive search is explicitly rejected and the new Archive upload/nav UI is covered.
 
+### Realtime-test corrections — second pass
+
+- **Search blank screen:** root cause was a null dereference of the saved filter state on a fresh session (`getFilterState('search')` → `null`), thrown after the page was cleared and before anything was drawn. Fixed with a null-safe `restoreSearchState()`, an early page shell, and a single failure boundary that renders **Search could not be loaded.** with a **Reload Search** button. Auth, membership, metadata and resource failures all end in that state; signed-URL failures degrade one card only.
+- **Vault Search button:** verified through the real router (Vault → Search → Dashboard) with no hard-navigation fallback, including when Search fails during the swap.
+- **Archive navigation:** **Back to Resources | Back to Archive | Previous**; Back to Archive always returns to the current batch; Previous now also appears at the Archive category level and climbs one level at a time up to the batch.
+- **Management Center Archive:** removed the “search archived resources without walking the batch hierarchy” explainer; the Search Archive button always ends in results, “no results” or a visible failure message.
+
 ### Homepage counts and search
 
 - Homepage resource totals continue to use the public aggregate count RPC and include archived resources.
-- The homepage **Students** stat now calls `getStudents({ activeOnly: false })`, matching Management Center's official student total instead of excluding inactive batches.
+- The homepage **Students** stat and the Management Center **Total Students** card both use `getStudentCount()`, an exact `students.id` COUNT. The number is no longer derived from the embedded `batches!inner` student rows, and a failed count renders “—” on the homepage instead of 0.
 - The main Search page now exposes **Category → Folder → Semester → Sort**. The broken Subject selector is removed; Subject remains searchable as metadata, and Folder options are rebuilt from the selected category's real folder hierarchy.
 - Selecting a Lab system folder in Search also matches folderless direct Lab resources through `lab_section_id`.
 
@@ -53,12 +60,12 @@ Migration 031 establishes optional active folders and independent Archive destin
 The release package was checked with:
 
 ```text
-npm run test:all                         PASS
-JavaScript syntax check (137 JS/MJS files) PASS
+npm run test:all                         PASS (5 suites)
+JavaScript syntax check (139 JS/MJS files) PASS
 Repository whitespace scan              PASS
 ```
 
-The test suite covers nested and folderless Lab counting, Archive navigation, Vault navigation, Search filter wiring, archive/live resource architecture, Archive folder rename/delete wiring, canonical/placement identity handling, and homepage student/resource count wiring.
+The test suite covers nested and folderless Lab counting, Archive navigation, Vault navigation, Search filter wiring, archive/live resource architecture, Archive folder rename/delete wiring, canonical/placement identity handling, and homepage student/resource count wiring. Three suites additionally execute the real pages (Search, Vault Archive navigation, Management Center Archive/Students) through `scripts/test/support/appHarness.mjs`, including the Search blank-screen failure modes, the Vault Search button via the router, the Archive → Lab reset and `getStudentCount()` against a fake Supabase client.
 
 ## Documentation simplification
 

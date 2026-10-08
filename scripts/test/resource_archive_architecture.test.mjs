@@ -39,7 +39,10 @@ assert.match(migration032, /archive_folders parent/);
 assert.match(statsService, /client\.rpc\('get_public_resource_counts_v2'\)/);
 assert.match(homepage, /get_public_resource_counts_v2\(\)/);
 assert.match(homepage, /totalResourcesEverywhere = publicCounts\?\.total_resources \?\? null/);
-assert.match(homepage, /getStudents\(\{ activeOnly: false \}\)/);
+assert.match(homepage, /getStudentCount\(\)/, 'Homepage must use the exact students.id COUNT');
+assert.doesNotMatch(homepage, /getStudents\(/, 'Homepage must not derive its headcount from the embedded student rows');
+assert.match(homepage, /const studentCount = studentCountResult\.success \? studentCountResult\.data : null;/);
+assert.match(homepage, /\{ num: studentCount,/, 'The Students stat must render the authoritative count');
 
 assert.match(homepage, /countsAvailable = Array\.isArray\(publicCounts\?\.by_semester\)/);
 assert.match(uploadDialog, /No folder — place directly here/);
@@ -77,4 +80,149 @@ assert.doesNotMatch(vault, /Use the main Search page to search archived resource
 assert.match(vault, /buildFolderResourceCounts\(resources, folders, 'folder_id', 'parent_folder_id', 'lab_section_id'\)/);
 
 
-console.log('resource_archive_architecture.test.mjs: PASS');
+
+// ─────────────────────────────────────────────────────────────────
+// BEHAVIOUR: getStudentCount(), the Management Center, and the Archive
+// Search button — executed through support/appHarness.mjs.
+// ─────────────────────────────────────────────────────────────────
+const { readFileSync: readText } = await import('node:fs');
+const { withHarness, healthyServices, makeLibraryFixture, createRunner, ok, fail, textOf } = await import('./support/appHarness.mjs');
+const behaviour = createRunner('resource_archive_architecture.test.mjs (behaviour)');
+
+function fakeStudentsClient({ count = 15, error = null, throws = false } = {}) {
+  const calls = [];
+  return {
+    calls,
+    from(table) {
+      calls.push(['from', table]);
+      return {
+        select(columns, options) {
+          calls.push(['select', columns, options]);
+          if (throws) throw new Error('socket hang up');
+          return Promise.resolve({ data: null, count, error });
+        },
+      };
+    },
+  };
+}
+const outcome = ({ success, data }) => ({ success, data });
+const withStudentsService = (client, fn) => withHarness({ client }, async (h) => fn(await h.load('services/students.service.js'), h));
+
+await behaviour.test('getStudentCount() is an exact students.id head-count — no embed, no filters', async () => {
+  const client = fakeStudentsClient({ count: 15 });
+  await withStudentsService(client, async (service) => {
+    assert.deepEqual(outcome(await service.getStudentCount()), { success: true, data: 15 });
+    assert.deepEqual(client.calls, [['from', 'students'], ['select', 'id', { count: 'exact', head: true }]]);
+  });
+});
+
+await behaviour.test('getStudentCount() treats 0 as a real answer and reports failures instead of a made-up number', async () => {
+  await withStudentsService(fakeStudentsClient({ count: 0 }), async (s) => assert.deepEqual(outcome(await s.getStudentCount()), { success: true, data: 0 }));
+  await withStudentsService(fakeStudentsClient({ count: null }), async (s) => assert.equal((await s.getStudentCount()).success, false, 'no count returned'));
+  await withStudentsService(fakeStudentsClient({ count: null, error: { message: 'permission denied for table students', code: '42501' } }), async (s) => {
+    const result = await s.getStudentCount();
+    assert.equal(result.success, false);
+    assert.match(String(result.error), /permission denied/);
+  });
+  await withStudentsService(fakeStudentsClient({ throws: true }), async (s) => assert.equal((await s.getStudentCount()).success, false, 'a thrown error becomes a failed result'));
+});
+
+await behaviour.test('getStudentCount() returns null (rendered as "—") when Supabase is not configured', async () => {
+  await withStudentsService(null, async (s) => assert.deepEqual(outcome(await s.getStudentCount()), { success: true, data: null }));
+});
+
+await behaviour.test('getStudentCount() is exported through the services barrel and the default export', async () => {
+  await withHarness({}, async (h) => {
+    const barrel = await h.load('services/index.real.js');
+    assert.equal(typeof barrel.getStudentCount, 'function');
+    const students = await h.load('services/students.service.js');
+    assert.equal(typeof students.default.getStudentCount, 'function');
+  });
+});
+
+await behaviour.test('Homepage and Management Center both use the one authoritative count', () => {
+  const adminStudents = readText(new URL('../../pages/admin/AdminStudentsPage.js', import.meta.url), 'utf8');
+  assert.match(adminStudents, /getStudentCount\(\)/);
+  assert.match(adminStudents, /value: totalStudents,/);
+  assert.doesNotMatch(adminStudents, /value: students\.length,/, 'Total Students must not be derived from the embedded rows');
+});
+
+await behaviour.test('Management Center "Total Students" shows the database count even when the list is shorter', async () => {
+  const cases = [
+    ['authoritative count wins', { getStudentCount: async () => ok(15) }, '15'],
+    ['falls back to the loaded rows if the count call fails', { getStudentCount: async () => fail('count unavailable') }, '0'],
+  ];
+  for (const [label, countService, expected] of cases) {
+    const fx = makeLibraryFixture();
+    await withHarness({
+      url: 'http://localhost:5500/pages/admin/students',
+      services: healthyServices(fx, { getStudents: async () => ok([]), getBatches: async () => ok([]), getClaimRequests: async () => ok([]), ...countService }),
+    }, async (h) => {
+      const mod = await h.load('pages/admin/AdminStudentsPage.js');
+      const Page = mod.AdminStudentsPage ?? mod.default;
+      await new Page().mount(h.root);
+      await h.settle(1300); // stat values count up before settling
+      const card = h.root.querySelectorAll('div, article, section, li')
+        .find((el) => textOf(el).includes('Total Students') && textOf(el).length < 60 && /\d/.test(textOf(el)));
+      assert.ok(card, `${label}: found the Total Students card`);
+      assert.equal(textOf(card).match(/\d+/)?.[0], expected, label);
+    });
+  }
+});
+
+async function openAdminArchive(overrides, fn) {
+  const fx = makeLibraryFixture();
+  return withHarness({ url: 'http://localhost:5500/pages/admin/archive', services: healthyServices(fx, overrides) }, async (h) => {
+    const mod = await h.load('pages/admin/AdminArchivePage.js');
+    const Page = mod.AdminArchivePage ?? mod.default;
+    await new Page().mount(h.root);
+    await h.settle(60);
+    return fn(h);
+  });
+}
+const archiveSearchButton = (h) => h.root.querySelectorAll('button').find((b) => textOf(b) === 'Search Archive');
+
+await behaviour.test('Archive Batches no longer carries the "search archived resources…" explainer, but keeps its Search Archive button', async () => {
+  const source = readText(new URL('../../pages/admin/AdminArchivePage.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /without walking the batch hierarchy/);
+  await openAdminArchive({}, async (h) => {
+    const heading = h.root.querySelectorAll('h2').find((el) => textOf(el) === 'Archive Batches');
+    assert.ok(heading, 'Archive Batches heading');
+    assert.equal(heading.parentElement.querySelectorAll('p').length, 0, 'no explanatory paragraph under the heading');
+    assert.ok(archiveSearchButton(h), 'Search Archive button is still there');
+  });
+});
+
+await behaviour.test('the Search Archive button never fails silently (results, rejection, failure) and re-enables itself', async () => {
+  const unhandled = [];
+  const onUnhandled = (reason) => unhandled.push(reason);
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const row = { id: 'ar-lab-1', title: 'Lab note 1', storage_path: 'a/lab-1.pdf', archive_batch_id: 'b1', archive_batch_name: 'Batch 2019', source_resource_id: 'r-lab-1', archive_folder_id: 'af-week-1' };
+    const cases = [
+      ['rejects', async () => { throw new Error('network down'); }, true],
+      ['success:false', async () => fail('rls denied'), true],
+      ['finds a result', async () => ok([row]), false],
+      ['finds nothing', async () => ok([]), false],
+    ];
+    for (const [label, searchArchiveResources, expectFailure] of cases) {
+      await openAdminArchive({ searchArchiveResources }, async (h) => {
+        const button = archiveSearchButton(h);
+        h.root.querySelector('input').value = 'lab';
+        button.click();
+        await h.settle(60);
+        assert.equal(/Archive search failed/.test(textOf(h.root)), expectFailure, label);
+        assert.equal(button.disabled, false, `${label}: button is usable again`);
+        assert.ok(textOf(h.root).length > 0);
+      });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(unhandled, [], 'no unhandled promise rejections from the click handler');
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
+});
+
+behaviour.finish();
+
+if (!process.exitCode) console.log('resource_archive_architecture.test.mjs: PASS');

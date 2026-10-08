@@ -860,8 +860,49 @@ export async function adminRemoveClaim(studentId) {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────
+// HEADCOUNT
+// ─────────────────────────────────────────────────────────────────
+
+/**
+ * getStudentCount() — the authoritative number of official student records.
+ *
+ * An exact `COUNT` on `students.id` (a head request: no rows are
+ * transferred). It deliberately does NOT derive the number from
+ * getStudents(): that read embeds `batches!inner(...)` for display, which
+ * is the right shape for showing a student but the wrong basis for a
+ * headcount (the embed is a join, and the list is only what that join and
+ * the caller's filters returned). The homepage "Students" stat and the
+ * Management Center "Total Students" card both use this one function, so
+ * they always show the same database count.
+ *
+ * `students` is publicly readable (013_students_batches.sql), so this works
+ * for signed-out visitors too. Returns `ok(null)` when Supabase is not
+ * configured (callers show "—", not a made-up 0) and `fail(...)` when the
+ * database errors or does not return a count.
+ *
+ * @returns {Promise<import('./core/apiClient.js').ServiceResult<number|null>>}
+ */
+export async function getStudentCount() {
+  const client = await getSupabaseClient();
+  if (!client) return notConfigured(`${SERVICE}.getStudentCount`, null);
+
+  // serviceCall() unwraps `data`; a head-count request has no rows, so the
+  // count is handed over as `data`.
+  const result = await serviceCall(async () => {
+    const { count, error } = await client.from('students').select('id', { count: 'exact', head: true });
+    return { data: count, error };
+  }, `${SERVICE}.getStudentCount`);
+
+  if (!result.success) return result;
+  if (!Number.isInteger(result.data) || result.data < 0) {
+    return fail('The student count was not returned by the database.');
+  }
+  return ok(result.data);
+}
+
 export default {
-  getBatches, getStudents,
+  getBatches, getStudents, getStudentCount,
   createStudent, updateStudent, deleteStudent,
   createBatch, updateBatch, deleteBatch,
   updateMyStudentAvatar, getMyClaimedStudent, adminRemoveClaim,

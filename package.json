@@ -12,9 +12,10 @@
     "start:python": "python3 -m http.server 5500",
     "test:folder-counts": "node scripts/test/folder_counts.test.mjs",
     "test:archive-navigation": "node scripts/test/archive_navigation.test.mjs",
-    "test:all": "npm run test:folder-counts && npm run test:archive-navigation && npm run test:vault-navigation && npm run test:resource-archive",
+    "test:all": "npm run test:folder-counts && npm run test:archive-navigation && npm run test:vault-navigation && npm run test:resource-archive && npm run test:search-navigation",
     "test:vault-navigation": "node scripts/test/vault_navigation.test.mjs",
-    "test:resource-archive": "node scripts/test/resource_archive_architecture.test.mjs"
+    "test:resource-archive": "node scripts/test/resource_archive_architecture.test.mjs",
+    "test:search-navigation": "node scripts/test/search_navigation.test.mjs"
   },
   "engines": {
     "node": ">=18"

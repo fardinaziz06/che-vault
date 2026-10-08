@@ -4706,7 +4706,7 @@ if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
   // the short /vault — see that file's field reference for why the
   // short path alone isn't a real, directly servable location).
   import {
-    getSession, getResources, getAllSubjects, getStudents, getResourceFileUrl, getPublicResourceCounts,
+    getSession, getResources, getAllSubjects, getStudentCount, getResourceFileUrl, getPublicResourceCounts,
     // Added for the homepage access-bug fix below: the exact same
     // three functions pages/vault/VaultPage.js#mount() uses to decide
     // whether a visitor may see real resource data — see the
@@ -4845,11 +4845,13 @@ if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
       renderEmptyState(container, { icon, ...copy });
     }
 
-    const [user, resourcesResult, subjectsResult, studentsResult, publicCountsResult] = await Promise.all([
+    const [user, resourcesResult, subjectsResult, studentCountResult, publicCountsResult] = await Promise.all([
       getCurrentUser(),
       getResources({ activeOnly: true, isArchive: false }),
       getAllSubjects({ activeOnly: true }),
-      getStudents({ activeOnly: false }),
+      // Exact database headcount (students.id COUNT) — the same number the
+      // Management Center shows; see getStudentCount()'s own doc comment.
+      getStudentCount(),
       // Aggregate-only, no-session-required counts (019_academic_resources_members_only.sql)
       // — see this IIFE's own "Vault by Numbers" / "Semester grid" comments
       // below for why getResources() above can no longer answer these two
@@ -4859,13 +4861,14 @@ if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
 
     if (!resourcesResult.success) logger.warn('[homepage] getResources() failed:', resourcesResult.error);
     if (!subjectsResult.success) logger.warn('[homepage] getAllSubjects() failed:', subjectsResult.error);
-    if (!studentsResult.success) logger.warn('[homepage] getStudents() failed:', studentsResult.error);
+    if (!studentCountResult.success) logger.warn('[homepage] getStudentCount() failed:', studentCountResult.error);
     if (!publicCountsResult.success) logger.warn('[homepage] getPublicResourceCounts() failed:', publicCountsResult.error);
 
     const resources = resourcesResult.success ? resourcesResult.data : [];
     const subjects = subjectsResult.success ? subjectsResult.data : [];
-    // Match the Management Center headcount: include official students in inactive batches too.
-    const students = studentsResult.success ? studentsResult.data : [];
+    // Same authoritative count the Management Center uses. null (failed or Supabase
+    // not configured) renders as "—" below, never as a misleading 0.
+    const studentCount = studentCountResult.success ? studentCountResult.data : null;
     const publicCounts = publicCountsResult.success ? publicCountsResult.data : null;
 
     // The platform-wide total must come from the public aggregate RPC.
@@ -4907,7 +4910,7 @@ if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
         { num: totalResourcesEverywhere, suffix: '', label: 'Resources', col: '#5DCAA5' },
         { num: 8,                       suffix: '', label: 'Semesters', col: '#378ADE' },
         { num: subjects.length,         suffix: '', label: 'Subjects',  col: '#EF9F27' },
-        { num: students.length,         suffix: '', label: 'Students',  col: '#9B8CF0' },
+        { num: studentCount,            suffix: '', label: 'Students',  col: '#9B8CF0' },
       ];
       const grid = document.getElementById('stats-grid');
       grid.innerHTML = stats.map((s) => {

@@ -96,6 +96,7 @@ import { createElement, removeChildren } from '../../utils/dom.js';
 import { ROUTES } from '../../config/routes.config.js';
 import {
   getStudents,
+  getStudentCount,
   getBatches,
   createStudent,
   updateStudent,
@@ -510,11 +511,17 @@ export class AdminStudentsPage extends BasePage {
     layout.contentEl.appendChild(statsGridEl);
 
     /** Rebuilds the stats row from `students`/`batches`/`claimRequests` — same "no update-in-place API, always build a fresh grid and replaceChild" recipe AdminUsersPage.js's own renderStats() uses. */
-    function renderStats(students, batches, claimRequests) {
+    function renderStats(students, batches, claimRequests, studentCountResult) {
+      // Same exact count the homepage shows. If that call failed, the rows already
+      // loaded for this tab are the best available figure.
+      if (!studentCountResult?.success) logger.warn('[AdminStudentsPage] getStudentCount() failed; using the loaded list length:', studentCountResult?.error);
+      const totalStudents = studentCountResult?.success && Number.isFinite(studentCountResult.data)
+        ? studentCountResult.data
+        : students.length;
       const activeBatches = batches.filter((b) => b.is_active).length;
       const pendingRequests = claimRequests.filter((r) => r.status === 'pending').length;
       const nextStatsGridEl = createStatGrid([
-        { label: 'Total Students', value: students.length, icon: '🧑\u200d🎓', note: 'Live' },
+        { label: 'Total Students', value: totalStudents, icon: '🧑\u200d🎓', note: 'Live' },
         { label: 'Total Batches', value: batches.length, icon: '🎓', note: 'Live' },
         { label: 'Active Batches', value: activeBatches, icon: '✅', note: 'Live' },
         { label: 'Inactive Batches', value: batches.length - activeBatches, icon: '⏸️', note: 'Live' },
@@ -542,14 +549,18 @@ export class AdminStudentsPage extends BasePage {
     let activePanelEl = null;
 
     const renderActiveSection = async () => {
-      const { panelEl, students, batches, claimRequests } = await createStudentsTabPanel(activeSection, renderActiveSection);
+      const [{ panelEl, students, batches, claimRequests }, studentCountResult] = await Promise.all([
+        createStudentsTabPanel(activeSection, renderActiveSection),
+        // Authoritative headcount — services/students.service.js#getStudentCount().
+        getStudentCount(),
+      ]);
       if (activePanelEl) {
         layout.contentEl.replaceChild(panelEl, activePanelEl);
       } else {
         layout.contentEl.appendChild(panelEl);
       }
       activePanelEl = panelEl;
-      renderStats(students, batches, claimRequests);
+      renderStats(students, batches, claimRequests, studentCountResult);
     };
 
     STUDENT_SECTIONS.forEach((label) => {

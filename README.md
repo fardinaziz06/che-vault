@@ -335,13 +335,26 @@ Migration 031 + Migration 032 complete the resource-location/archive refinement:
 - Admins can upload directly to an existing Archive batch, create independent Archive folders, archive complete active folders, delete Archive resources, and restore direct Archive uploads to a chosen active location.
 - Archived resources are searchable from the main Vault Search page; Management Center Archive retains its administrative search.
 - Homepage resource totals and semester totals come from a public aggregate RPC that counts all active canonical resources, including archived resources and folderless resources. The homepage no longer substitutes an RLS-limited `resources.length` value such as 22 when that RPC is unavailable.
-- Archive pages expose **Back to Resources** as well as their local **Previous/Back to Archive** navigation; the three Archive detail controls stay aligned in one row.
+- Archive detail pages show **Back to Resources | Back to Archive | Previous** in one aligned row. Back to Resources returns to the main Vault, Back to Archive returns to the *current* batch, and Previous is available from the Archive category level downward, climbing exactly one level at a time (folder → semester → year → Lab section → category → batch).
 - Management Center Archive uses the standard routed Back to Resources link.
 - The main Search toolbar is **Search + Category + Folder + Semester + Sort**. Folder choices are loaded from the selected category's real Vault folders; Subject is metadata/search text, not a navigation filter.
 - Lab section counts include direct semester resources that have no custom `folder_id` but do have the fixed section's `lab_section_id`.
 - Custom Archive folders can be renamed and deleted when empty; fixed Lab archive system sections cannot be renamed or deleted.
-- Homepage Students count includes official students from inactive batches so it matches the Management Center total.
+- Homepage **Students** and Management Center **Total Students** both come from one authoritative `getStudentCount()` — an exact `students.id` COUNT that includes students in inactive batches and is not derived from the embedded `batches!inner` student rows. If the count cannot be read the homepage shows “—” instead of 0.
 
 Deployment: apply `database/migrations/031_resource_locations_independent_archive.sql` and then `database/migrations/032_archive_lab_mapping_repair.sql` to the live Supabase project if they are not already installed. Apply only unapplied migrations.
 
 See `ChE-Vault-Final-Architecture-Recheck-2026-10-08.md` for the full audit, defects found, fixes, tests, and deployment notes.
+
+## Realtime-test fixes — 2026-10-08 (second pass)
+
+- **Search no longer renders a blank screen.** Root cause: `getFilterState('search')` returns `null` for a fresh session, and `SearchPage` read `.search` off it after clearing `library-app` and before drawing anything — so every first visit threw and left an empty page. The saved-filter restore is now null-safe (`restoreSearchState()`), the page shell (header, hub navigation, “Loading search…” status) is attached before the first `await`, and everything that can fail (auth, the membership check, filter metadata, the resource fetch, or any `success: false` result for them) ends in a visible **Search could not be loaded.** state with a **Reload Search** button. A failed membership check is reported as an error — it never shows the “create a profile” gate to a real member — and one failed signed URL leaves that card without a link instead of failing the whole page.
+- **Vault → Search button.** The Search hub button uses the router's client-side swap; it now always lands on the results or on the error state, never on a blank page or a reload loop.
+- **Archive navigation.** Archive detail pages show **Back to Resources | Back to Archive | Previous**. Previous now also appears at the Archive category level and climbs exactly one level at a time up to the batch.
+- **Archive → Lab reset.** Every Archive transition is built from `createArchiveBatchRootState()` / `createArchiveCategoryEntryState()` (`pages/vault/VaultPage.js`), which always start from the navigation defaults. `Archive → Batch → Lab → Lab Notes → Folder → Back to Archive → Lab` therefore lands on Lab Notes / Quiz Notes / Lab Reports with no inherited section, year, semester or folder.
+- **Authoritative student count.** `getStudentCount()` (`services/students.service.js`, exported through the services barrel) is the single source for the homepage **Students** stat and the Management Center **Total Students** card. On failure the homepage shows “—” (never 0) and the Management Center falls back to the rows it already loaded.
+- **Management Center Archive.** Removed the “Search archived resources without walking the batch hierarchy” line under *Archive Batches*. The Search Archive box and button are unchanged; the button now always ends in results, “no results” or a visible *Archive search failed.* message, and is disabled while a search is running.
+
+### Running the tests
+
+`npm run test:all` runs five suites: `folder_counts`, `archive_navigation`, `vault_navigation`, `resource_archive_architecture` and `search_navigation`. The last three also execute the real pages through `scripts/test/support/appHarness.mjs`, a dependency-free fake DOM that copies the project into a temp directory and replaces only the Supabase/service edge (it never copies `.env` or `config/supabase.config.local.js`, so a test cannot reach a live project). Set `CHE_VAULT_ROOT=/path/to/another/checkout` to run the same tests against a different copy of the project — for example the pre-fix code, where they fail.

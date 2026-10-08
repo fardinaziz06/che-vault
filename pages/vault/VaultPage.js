@@ -60,6 +60,21 @@ const NAV_DEFAULTS = Object.freeze({
   archiveBatchId: '',
 });
 
+/**
+ * Fresh Archive navigation states. EVERY Archive transition is built from
+ * these two functions — never from the live `state` — so entering a
+ * category (e.g. Lab) cannot inherit a Lab section, year, semester or
+ * folder from wherever the user was before: Archive → Batch → Lab → Lab
+ * Notes → Folder → Back to Archive → Lab always lands on the Lab sections.
+ */
+export function createArchiveBatchRootState(batchId = '') {
+  return { ...NAV_DEFAULTS, category: 'archive', archiveBatchId: batchId };
+}
+
+export function createArchiveCategoryEntryState(categorySlug, batchId) {
+  return { ...NAV_DEFAULTS, category: categorySlug, archiveBatchId: batchId };
+}
+
 const ARROW_SVG = `<svg viewBox="0 0 24 24" fill="none" width="16" height="16" aria-hidden="true" focusable="false">
   <path d="M19 12H5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
   <path d="M10 6.5 4.5 12 10 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -627,7 +642,7 @@ export class VaultPage extends BasePage {
         section.appendChild(createElement('div', { classNames: ['resources-hub-header'] }, [createElement('h2', { text: 'Archive' }), createElement('p', { text: 'Browse historical resources by Batch.' })]));
         const grid = createElement('div', { classNames: ['resources-category-grid'] });
         batches.forEach((batch) => {
-          grid.appendChild(createFolderCard({ name: batch.name, icon: '🗄️', count: 0, countLabel: 'Historical snapshot', accent: 'text3', onClick: () => go({ ...NAV_DEFAULTS, category: 'archive', archiveBatchId: batch.id }) }));
+          grid.appendChild(createFolderCard({ name: batch.name, icon: '🗄️', count: 0, countLabel: 'Historical snapshot', accent: 'text3', onClick: () => go(createArchiveBatchRootState(batch.id)) }));
         });
         section.appendChild(grid);
         if (!batches.length) section.appendChild(createEmptyState({ icon: '🗄️', title: 'No archived batches yet.', message: 'Archived semesters and resources will appear here.' }));
@@ -637,7 +652,7 @@ export class VaultPage extends BasePage {
       const batchResult = await getArchiveBatches();
       if (!batchResult.success) return createArchiveLoadPanel(batchResult.error || 'Could not load archive batches.', () => { archiveCache.delete(state.archiveBatchId); render(); });
       const batch = (batchResult.data ?? []).find((item) => item.id === state.archiveBatchId);
-      if (!batch) return createArchiveLoadPanel('The requested archive batch no longer exists.', () => go({ ...NAV_DEFAULTS, category: 'archive' }));
+      if (!batch) return createArchiveLoadPanel('The requested archive batch no longer exists.', () => go(createArchiveBatchRootState()));
 
       const tree = await loadArchiveTree(state.archiveBatchId);
       const index = createArchiveNavigationIndex(tree);
@@ -651,7 +666,7 @@ export class VaultPage extends BasePage {
         });
         back.appendChild(createElement('span', { classNames: ['resources-back-link-icon'], attrs: { 'aria-hidden': 'true' }, html: ARROW_SVG }));
         back.appendChild(createElement('span', { text: 'Back to Archive' }));
-        back.addEventListener('click', () => go({ ...NAV_DEFAULTS, category: 'archive', archiveBatchId: '' }));
+        back.addEventListener('click', () => go(createArchiveBatchRootState()));
         navRow.appendChild(back);
         section.appendChild(navRow);
         section.appendChild(createElement('div', { classNames: ['resources-detail-header'] }, [
@@ -662,14 +677,14 @@ export class VaultPage extends BasePage {
         categories.forEach((category) => {
           const count = index.countResources({ categoryId: category.id });
           const meta = getCategoryDisplayMeta(category.slug);
-          grid.appendChild(createFolderCard({ name: category.name, icon: meta.icon, accent: meta.accent, count, onClick: () => go({ ...NAV_DEFAULTS, category: category.slug, archiveBatchId: batch.id }) }));
+          grid.appendChild(createFolderCard({ name: category.name, icon: meta.icon, accent: meta.accent, count, onClick: () => go(createArchiveCategoryEntryState(category.slug, batch.id)) }));
         });
         section.appendChild(grid);
         return section;
       }
 
       const category = categoriesBySlug.get(state.category);
-      if (!category) return createArchiveLoadPanel('That archived category is no longer available.', () => go({ ...NAV_DEFAULTS, category: 'archive', archiveBatchId: batch.id }));
+      if (!category) return createArchiveLoadPanel('That archived category is no longer available.', () => go(createArchiveBatchRootState(batch.id)));
       const section = createElement('section', { classNames: ['resources-category-detail'] });
       const categoryFolders = index.getFoldersForCategory(category.id);
       const categoryResources = index.getResourcesForCategory(category.id).map((resource) => {
@@ -688,7 +703,7 @@ export class VaultPage extends BasePage {
         };
       });
       const folderResourceCounts = index.folderResourceCounts;
-      const archiveCategoryRoot = () => ({ ...NAV_DEFAULTS, category: category.slug, archiveBatchId: batch.id });
+      const archiveCategoryRoot = () => createArchiveCategoryEntryState(category.slug, batch.id);
       const archiveFolderById = (folderId) => index.folderById.get(folderId);
       const belongsToArchiveLabSection = (folderId, sectionId) => index.getFolderContext(folderId).labSectionId === sectionId;
 
@@ -700,8 +715,8 @@ export class VaultPage extends BasePage {
       const archiveBack = createElement('button', { classNames: ['resources-back-link', 'resources-back-link--hub'], attrs: { type: 'button', 'aria-label': 'Back to Archive' } });
       archiveBack.appendChild(createElement('span', { classNames: ['resources-back-link-icon'], attrs: { 'aria-hidden': 'true' }, html: ARROW_SVG }));
       archiveBack.appendChild(createElement('span', { text: 'Back to Archive' }));
-      archiveBack.addEventListener('click', () => go({ ...NAV_DEFAULTS, category: 'archive', archiveBatchId: batch.id }));
-      const archivePrevious = createElement('button', { classNames: ['resources-back-link', 'resources-back-link--previous'], attrs: { type: 'button', hidden: '', 'aria-label': 'Previous Page', title: 'Previous Page' } });
+      archiveBack.addEventListener('click', () => go(createArchiveBatchRootState(batch.id)));
+      const archivePrevious = createElement('button', { classNames: ['resources-back-link', 'resources-back-link--previous'], attrs: { type: 'button', 'aria-label': 'Previous Page', title: 'Previous Page' } });
       archivePrevious.appendChild(createElement('span', { classNames: ['resources-back-link-icon'], attrs: { 'aria-hidden': 'true' }, html: ARROW_SVG }));
       archivePrevious.appendChild(createElement('span', { text: 'Previous' }));
       const getArchivePreviousState = () => {
@@ -715,13 +730,15 @@ export class VaultPage extends BasePage {
         if (state.yearId && state.labSectionId) return { ...archiveCategoryRoot(), labSectionId: state.labSectionId };
         if (state.yearId) return archiveCategoryRoot();
         if (state.labSectionId) return archiveCategoryRoot();
-        return null;
+        // Archive category root: one level up is the batch's category list, so
+        // Previous stays available on every Archive detail page.
+        return createArchiveBatchRootState(batch.id);
       };
       archivePrevious.addEventListener('click', () => { const target = getArchivePreviousState(); if (target) go(target); });
       archiveNav.appendChild(archiveExit); archiveNav.appendChild(archiveBack); archiveNav.appendChild(archivePrevious); section.appendChild(archiveNav);
       section.appendChild(createBreadcrumb([
-        { label: 'Archive', onClick: () => go({ ...NAV_DEFAULTS, category: 'archive', archiveBatchId: batch.id }) },
-        { label: batch.name, onClick: () => go({ ...NAV_DEFAULTS, category: 'archive', archiveBatchId: batch.id }) },
+        { label: 'Archive', onClick: () => go(createArchiveBatchRootState(batch.id)) },
+        { label: batch.name, onClick: () => go(createArchiveBatchRootState(batch.id)) },
         { label: category.name },
       ]));
       section.appendChild(makeCategoryHeader(category));
@@ -761,8 +778,8 @@ export class VaultPage extends BasePage {
         }));
         const context = index.getFolderContext(folder.id);
         const parts = [
-          { label: 'Archive', onClick: () => go({ ...NAV_DEFAULTS, category: 'archive', archiveBatchId: batch.id }) },
-          { label: batch.name, onClick: () => go({ ...NAV_DEFAULTS, category: 'archive', archiveBatchId: batch.id }) },
+          { label: 'Archive', onClick: () => go(createArchiveBatchRootState(batch.id)) },
+          { label: batch.name, onClick: () => go(createArchiveBatchRootState(batch.id)) },
           { label: category.name, onClick: () => go(archiveCategoryRoot()) },
         ];
         if (context.labSectionId) parts.push({ label: archiveFolderById(context.labSectionId)?.name ?? 'Lab Section', onClick: () => go({ ...archiveCategoryRoot(), labSectionId: context.labSectionId }) });

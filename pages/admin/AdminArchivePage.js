@@ -288,13 +288,12 @@ export class AdminArchivePage extends BasePage {
       batchesById = new Map(batches.map((batch) => [batch.id, batch]));
       const section = createElement('section', { classNames: ['resources-hub'] });
       appendArchiveExit(section);
-      section.appendChild(createElement('div', { classNames: ['resources-hub-header'] }, [createElement('h2', { text: 'Archive Batches' }), createElement('p', { text: 'Search archived resources without walking the batch hierarchy.' })]));
+      section.appendChild(createElement('div', { classNames: ['resources-hub-header'] }, [createElement('h2', { text: 'Archive Batches' })]));
       const searchWrap = createElement('div', { classNames: ['resources-browser-toolbar'] });
       const searchInput = createElement('input', { attrs: { type: 'search', placeholder: 'Search archived resources…', 'aria-label': 'Search archived resources', style: 'font-family:var(--ff-body);font-size:14px;color:var(--text);background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;flex:1;min-width:220px;box-sizing:border-box;' } });
       const searchBtn = createElement('button', { classNames: ['resources-upload-btn'], attrs: { type: 'button' }, text: 'Search Archive' });
       const searchResults = createElement('div');
-      const runSearch = async () => {
-        const result = await searchArchiveResources(searchInput.value);
+      const renderSearchResults = (result) => {
         removeChildren(searchResults);
         if (!result.success) { searchResults.appendChild(createEmptyState({ icon: '⚠️', title: 'Archive search failed.', message: result.error || 'Please try again.' })); return; }
         if (!result.data?.length) { searchResults.appendChild(createEmptyState({ icon: '🔎', title: 'No archived resources found.', message: 'Try another title, filename, or description.' })); return; }
@@ -331,6 +330,34 @@ export class AdminArchivePage extends BasePage {
           list.appendChild(item);
         }
         searchResults.appendChild(list);
+      };
+      // The Search Archive button can never fail silently: a rejected or failed
+      // search, or results that cannot be drawn, always end in a visible message,
+      // and the button is disabled while a search is in flight.
+      let searching = false;
+      const runSearch = async () => {
+        if (searching) return;
+        searching = true;
+        searchBtn.disabled = true;
+        try {
+          let result;
+          try {
+            result = await searchArchiveResources(searchInput.value);
+          } catch (searchError) {
+            logger.error('[AdminArchivePage] Archive search failed:', searchError);
+            result = { success: false, error: searchError?.message };
+          }
+          try {
+            renderSearchResults(result);
+          } catch (renderError) {
+            logger.error('[AdminArchivePage] Archive search results could not be displayed:', renderError);
+            removeChildren(searchResults);
+            searchResults.appendChild(createEmptyState({ icon: '⚠️', title: 'Archive search failed.', message: 'The results could not be displayed. Please try again.' }));
+          }
+        } finally {
+          searching = false;
+          searchBtn.disabled = false;
+        }
       };
       searchBtn.addEventListener('click', runSearch); searchInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') runSearch(); });
       searchWrap.appendChild(searchInput); searchWrap.appendChild(searchBtn); section.appendChild(searchWrap); section.appendChild(searchResults);
